@@ -183,6 +183,7 @@ FORMATS = (
     ("subfinder-jsonl", "Subfinder JSONL", "Ekspor inventaris hostname JSON per baris; tidak melakukan lookup."),
     ("subfinder-text", "Subfinder teks", "Daftar hostname hasil inventaris; tidak melakukan lookup."),
     ("wireshark-json", "Wireshark JSON", "Ekspor packet/layer JSON yang sudah ada; tidak merekam traffic baru."),
+    ("artex-evidence-json", "ARTEX evidence agregat", "Impor JSON hitungan severity yang dinormalisasi operator; tanpa eksekusi ARTEX. Temuan dan scope belum terverifikasi."),
 )
 
 SQL = (

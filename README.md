@@ -1,4 +1,4 @@
-# NIGHTSHIELD CLI v0.9.0rc2 — Defensive Security Toolkit (release candidate)
+# NIGHTSHIELD CLI v0.9.0 — Defensive Security Toolkit
 
 A standalone successor to v0.6 for authorized, non-destructive audit work.
 Python 3.9+ standard library only; no root, Docker, pip, external tools or user-data credentials required.
@@ -274,10 +274,11 @@ The implementation is original and inspired only by the defensive lessons of the
 No automated exploitation, account takeover, injection, credential collection, session interception, external active scanner execution, remote worker or unrestricted autonomous agent is available. This release is an audit/QA toolkit, not a full pentesting suite.
 
 
-## v0.9 core preview — Mission Control
+## v0.9 — Mission Control
 
-The v0.9.0rc2 foundation is available for defensive QA while the complete release
-gate is still open. This is a release candidate, not final v0.9.0. Existing v0.8 commands and the Modern Cyber opening remain.
+The v0.9.0 source release covers the documented defensive CLI and offline
+report workflow. Existing v0.8 commands and the Modern Cyber opening remain.
+It does not claim parity with any autonomous pentesting platform.
 No production keys, customer data, or external tools are needed by mission mode.
 
 ### Projects, environments and mission review
@@ -367,13 +368,49 @@ heuristic indicators are not confirmed vulnerabilities. Use the private
 [developer handoff template](docs/finding-report.md) for independently verified
 synthetic-account findings and retest results.
 
-Remaining release gates: no independently verified ARTEX defensive adapter
-(BaaRai and Hylix remain quarantined), no global retention/rotation, raw
-sensitive evidence encryption is not implemented because raw data are excluded,
-no autonomous active scanning or session takeover, no automatic per-finding
-correlation or live D1 regression, no physical Termux or third-party GUI
-compatibility verification. Mission mode is functional on tested Linux; it
-does not represent the whole v0.9 specification as complete.
+Known limitations: the upstream ARTEX executables (BaaRai and Hylix) remain
+quarantined and are not integrated or executed. Global retention/rotation,
+physical Termux and third-party GUI compatibility, and live D1 regression
+are not verified or included. Raw sensitive evidence is excluded rather than
+stored or encrypted. No autonomous active scanning, session takeover, or
+per-finding exploit validation is provided. This is a scoped defensive
+source release, not a claim that all proposed features are complete.
+
+### ARTEX normalized evidence engine
+
+This is an original NightShield offline adapter, not a native ARTEX plugin,
+export parser, agent, or upstream executable. The operator supplies only
+aggregate severity counts from an authorized, sanitized audit. It accepts
+the following exact JSON shape (example counts are synthetic):
+
+```json
+{"schema":"nightshield-artex-evidence-v1","counts":{"info":1,"low":2,"high":1}}
+```
+
+Save the aggregate to a local file under your control and import:
+
+```bash
+python3 nightshield.py import-report artex-evidence-json aggregate.json
+```
+
+For the mission workflow, select import-report and the artex-evidence-json
+format in menu 14. Registry entry artex-evidence describes the adapter; the
+original ARTEX candidates remain quarantined. The parser validates an exact
+schema, refuses duplicate/unknown keys, malformed or oversized input,
+noninteger/negative counts, and totals above the bounded limit. It stores
+only fixed severity counts, marks provenance/scope unverified, and never
+invokes ARTEX, a model, a scanner, or a remote endpoint. Labels represent
+reported severity, not confirmed vulnerabilities. Use comparable authorized
+aggregate reports for retests; investigate individual controls manually
+using synthetic accounts. Do not place raw reports or secrets in the schema.
+
+### Development documentation
+
+Agent guidance lives in AGENTS.md, CLAUDE.md and CODEX.md. The core CLI uses
+Python 3.9+ and its standard library; run the offline automated test suite
+with `python3 -m unittest discover -s tests`. Check the displayed version
+with `python3 nightshield.py --version`. Native third-party compatibility
+and physical-device support are not implied by passing the suite.
 
 
 ### Copy-ready security observation statement
@@ -384,7 +421,7 @@ After a mission, use `python3 nightshield.py vault-statement clubsnight OFF MISS
 
 Use `python3 nightshield.py php-audit /path/to/authorized/local/project` or select the Laravel/PHP task in a source/fullstack mission. This inspects bounded local PHP/Blade/config/routing files and Composer lock metadata without evaluating PHP, running Artisan, installing dependencies, or reading .env/vendor/credential files. Debug/session/CSRF/raw-query/upload/output patterns are review indicators, not proven vulnerabilities. Existing owner-generated Composer audit JSON may be imported with `composer-audit-import report.json` or a `composer-audit` mission step. It never queries advisory servers or reports package/credential values. Official context: https://laravel.com/docs/deployment ; https://laravel.com/docs/csrf ; https://laravel.com/docs/authorization ; https://www.php.net/manual/en/pdo.prepared-statements.php ; https://getcomposer.org/doc/03-cli.md.
 
-### Terminal Bahasa Indonesia (RC2)
+### Terminal Bahasa Indonesia
 
 On a compatible TTY, move with ↑/↓, press Enter to select, Esc to return, and Home/End to jump. Each highlighted option has a purpose/behavior description, including the nested mission, project, environment, tool and report choices. Numeric IDs remain valid; use `python3 nightshield.py --numeric` (or `NIGHTSHIELD_NUMERIC=1`) for basic terminals/pipes. Help and glossary: menu 17 or `python3 nightshield.py help`. Laravel/PHP direct menu 18. Interactive mission plans and progress are in Indonesian; JSON report keys and CLI subcommand names remain stable. File paths, project names where new, final typed YES and exact target confirmation still require explicit input. The arrow picker does not delegate or change safety guards.
 
