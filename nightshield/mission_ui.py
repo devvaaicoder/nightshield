@@ -85,7 +85,10 @@ def build_interactive():
     if purpose in ("fullstack","website","infrastructure"):_head(steps,policy)
     if purpose in ("fullstack","api-auth","session","source","infrastructure"):
         _ask_path("Local source/config file","source-review",steps)
-    if purpose in ("fullstack","source"):_dependency(steps)
+    if purpose in ("fullstack","source"):
+        _dependency(steps)
+        _ask_path("Laravel/PHP local project directory","php-audit",steps)
+        _ask_path("Existing Composer audit JSON","composer-audit",steps)
     if purpose in ("fullstack","website","api-auth","session"):
         _ask_path("Sanitized own-session HAR","session-review",steps)
         steps.append({"kind":"session-checklist"})

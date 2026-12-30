@@ -109,6 +109,24 @@ class MissionTests(unittest.TestCase):
         with self.assertRaises(ValueError):missions.plan(bad,self.root)
         spec=self.spec([{"kind":"sql-check","suite":"clubsnight","source_root":str(self.root/"missing")}])
         self.assertEqual(self.run_spec(spec)["status"],"failed")
+    def test_php_mission_saves_only_aggregate(self):
+        root=pathlib.Path(self.temp.name)/"laravel"
+        (root/"config").mkdir(parents=True)
+        (root/"config"/"app.php").write_text("<?php return ['debug' => true]; // SECRET-DUMMY")
+        rep=pathlib.Path(self.temp.name)/"composer-audit.json"
+        rep.write_text(json.dumps({"advisories":{"masked/package":[{"severity":"high","title":"SECRET-DUMMY"}]},"abandoned":{}}))
+        spec=self.spec([{"kind":"php-audit","path":str(root)},{"kind":"composer-audit","path":str(rep)}],"SRC","source")
+        with patch("nightshield.web.audit",side_effect=AssertionError("no network")) as net:
+            out=self.run_spec(spec)
+        net.assert_not_called()
+        self.assertEqual(out["status"],"complete")
+        self.assertEqual(out["severity"]["S3"],1)
+        v=vault.Vault(self.root,"clubsnight","SRC",out["mission_id"],resume=True)
+        self.assertEqual(len(v.recorded_steps()),2)
+        for f in v.evidence.glob("*.json"):
+            data=f.read_text()
+            self.assertNotIn("SECRET-DUMMY",data);self.assertNotIn("masked/package",data)
+        self.assertIn("php.debug_enabled_default_review",(v.evidence/"step-01.json").read_text())
     def test_cli_end_to_end(self):
         spec=self.spec([{"kind":"sql-check","suite":"demo"}])
         plan_file=pathlib.Path(self.temp.name)/"mission.json"

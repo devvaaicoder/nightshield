@@ -34,7 +34,7 @@ _SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,47}\Z")
 _SEVERITY_PREFIXES = (
     "burp.severity.", "zap.severity.", "nuclei.severity.", "semgrep.severity.",
     "trivy.vulnerabilities.", "trivy.misconfigurations.", "trivy.secrets.",
-    "trivy.licenses.", "sarif.level.",
+    "trivy.licenses.", "sarif.level.", "composer.severity.",
 )
 _SEVERITY = {"info": "S0", "informational": "S0", "note": "S0", "none": "S0",
              "low": "S1", "medium": "S2", "high": "S3", "critical": "S4",
@@ -66,6 +66,15 @@ _REVIEW = frozenset((
     "dependency.install_hook_review", "dependency.integrity_review",
     "dependency.alternate_registry_review", "dependency.go_replace_review",
     "gitleaks.possible_secret", "osv.reported_vulnerability", "semgrep.scan_error",
+    "php.debug_enabled_default_review", "php.session_secure_false_review",
+    "php.session_httponly_false_review", "php.session_samesite_none_review",
+    "php.csrf_exclusion_review", "php.middleware_disable_review",
+    "php.raw_query_review", "php.upload_handling_review", "php.unescaped_blade_review",
+    "php.unescaped_output_review", "php.composer_lock_missing_review",
+    "php.composer_lock_invalid_review", "php.composer_nonstandard_version_review",
+    "php.composer_duplicate_package_review", "php.composer_invalid_package_review",
+    "composer.abandoned_review", "composer.ignored_advisory_review",
+    "composer.unreachable_repository_review",
 ))
 _INVENTORY = frozenset(
     ["nmap.host." + k for k in ("up", "down", "unknown")]
@@ -76,12 +85,16 @@ _INVENTORY = frozenset(
     + ["wireshark.protocol." + k for k in ("eth", "ip", "ipv6", "tcp", "udp",
         "dns", "tls", "http", "http2", "http3", "quic", "arp", "icmp", "icmpv6", "websocket", "other")]
     + ["source.oauth_callback_reference", "source.session_control_reference",
-       "source.host_control_reference", "NOT_TESTED", "session.NOT_TESTED"]
+       "source.host_control_reference", "NOT_TESTED", "session.NOT_TESTED",
+       "php.route_reference", "php.auth_reference", "php.csrf_reference",
+       "php.middleware_reference", "php.validation_reference", "php.pdo_prepared_reference",
+       "php.composer_package_count", "php.composer_dev_package_count",
+       "php.composer_laravel_framework_reference"]
 )
 _KINDS = frozenset(("external", "web", "har", "archive", "dependency",
                     "dependency-drift", "sql-check", "doctor", "artifact",
                     "session-review", "session-assessment", "infrastructure",
-                    "configuration-review", "manual-check", "retest", "source-review", "session-checklist"))
+                    "configuration-review", "manual-check", "retest", "source-review", "session-checklist", "php-audit", "composer-audit"))
 _FORMATS = frozenset(("burp-xml", "zap-json", "nmap-xml", "nuclei-jsonl",
                       "semgrep-json", "gitleaks-json", "trivy-json", "osv-json",
                       "sarif", "caido-csv", "subfinder-jsonl", "subfinder-text",
