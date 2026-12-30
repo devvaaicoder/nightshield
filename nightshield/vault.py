@@ -9,6 +9,7 @@ This is local owner-only storage, not encryption or an OS security sandbox.
 from datetime import datetime, timezone
 import csv
 import hashlib
+import html
 import io
 import json
 import os
@@ -517,14 +518,33 @@ class Vault:
         return body
 
     def export(self, format="json"):
-        if format not in ("json", "md", "csv"):
-            raise ValueError("Supported export formats: json, md, csv.")
+        if format not in ("json", "md", "csv", "jsonl", "html", "sarif"):
+            raise ValueError("Supported export formats: json, md, csv, jsonl, html, sarif.")
         checkpoint = self.load_checkpoint()
         status = checkpoint["status"] if checkpoint else "partial"
         body = self.summary(status)
         output = self.reports / ("summary." + format)
         if format == "json":
             _write(output, body)
+        elif format == "jsonl":
+            records=self._records()
+            _atomic_bytes(output, b"".join(_json_bytes(_envelope(r))+b"\n" for r in records))
+        elif format == "html":
+            rows="".join("<tr><th>"+html.escape(label)+"</th><td>"+str(body["severity"][key])+"</td></tr>"
+                         for key,label in zip(LEVELS,LEVEL_NAMES))
+            rows+="<tr><th>Unclassified</th><td>"+str(body["severity"]["unknown"])+"</td></tr>"
+            page=("<!doctype html><html lang='en'><meta charset='utf-8'><title>Nightshield aggregate evidence</title>"
+                  "<style>body{font:16px system-ui;max-width:760px;margin:3rem auto;padding:1rem}table{border-collapse:collapse;width:100%}th,td{padding:.6rem;text-align:left;border-bottom:1px solid #ccc}</style>"
+                  "<h1>Nightshield aggregate evidence</h1><p>Status: "+html.escape(status)+"</p><p>Records: "+
+                  str(body["evidence_count"])+"</p><table>"+rows+"</table><p>"+html.escape(body["note"])+"</p></html>")
+            _atomic_bytes(output,page.encode("utf-8"))
+        elif format == "sarif":
+            # Aggregate-only SARIF metadata. No fake per-location findings or exploits.
+            doc={"version":"2.1.0","$schema":"https://json.schemastore.org/sarif-2.1.0.json",
+                 "runs":[{"tool":{"driver":{"name":"Nightshield"}},"results":[],
+                          "properties":{"aggregateOnly":True,"severityCounts":body["severity"],
+                                        "missionStatus":status,"evidenceCount":body["evidence_count"]}}]}
+            _atomic_bytes(output,_json_bytes(doc)+b"\n")
         elif format == "md":
             lines = ["# NIGHTSHIELD aggregate evidence", "",
                      "Status: " + status,

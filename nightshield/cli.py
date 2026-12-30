@@ -5,7 +5,7 @@ import shutil
 import sys
 import os
 from . import __version__
-from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql
+from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql, projects, missions, mission_ui, registry, vault
 
 TOOLS = ("java", "burpsuite", "zap.sh", "semgrep", "gitleaks", "trivy", "osv-scanner", "ssh")
 
@@ -172,6 +172,7 @@ def dependency_menu(selected):
 def print_banner():
     banner = "   _  _____________ __ ________\n  / |/ /  _/ ___/ // /_  __/ __/\n /    // // (_ / _  / / / _\\ \\\n/_/|_/___/\\___/_//_/ /_/ /___/\n       ____ __ _________   ___\n      / __// // /  _/ _/  / _ \\\n     _\\ \\ / _  // // _/__/ // /\n    /___//_//_/___/___/____/___/"
     color = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
+    if shutil.get_terminal_size((80,24)).columns < 40: banner = "NIGHTSHIELD // NS"
     print(("\033[92m" if color else "") + banner + ("\033[0m" if color else ""))
     print("N I G H T S H I E L D | " + __version__)
     print("Private Security Framework")
@@ -183,7 +184,7 @@ def menu():
         print("\nNIGHTSHIELD " + __version__ + " | profile: " + selected)
         print("[1] Profiles / targets\n[2] Select profile\n[3] Set or clear selected URL\n[4] HTTP / cookie / TLS audit"
               "\n[5] Quarantine ZIP / dependency review\n[6] Offline HAR review\n[7] Compare reports"
-              "\n[8] Environment doctor\n[9] Two-account testing checklist\n[10] External tool integrations\n[11] YesWeHack seven-tool toolkit\n[12] Dependency inventory / drift\n[13] SQL checks (ClubsNight, Swink, demo)\n[0] Exit")
+              "\n[8] Environment doctor\n[9] Two-account testing checklist\n[10] External tool integrations\n[11] YesWeHack seven-tool toolkit\n[12] Dependency inventory / drift\n[13] SQL checks (ClubsNight, Swink, demo)\n[14] Mission Control\n[15] Projects & environments\n[16] Engine registry\n[0] Exit")
         try:
             choice=input("Select: ").strip()
             if choice=="0": return
@@ -215,6 +216,9 @@ def menu():
             elif choice=="13":
                 project = input("Project [all/clubsnight/swink/demo] (all): ").strip().lower()
                 result(projectsql.check(project or "all"))
+            elif choice=="14": mission_ui.mission_menu()
+            elif choice=="15": mission_ui.project_menu()
+            elif choice=="16": print_json(registry.catalog())
             else: print("Choose an available module.")
         except (EOFError,KeyboardInterrupt):
             print(); return
@@ -255,6 +259,14 @@ def main(argv=None):
     sql.add_argument("--project", choices=projectsql.CHOICES, default="all")
     sql.add_argument("--clubsnight-root", help="Verify calls against local clubsnight-fullstack")
     sql.add_argument("--swink-root", help="Verify calls against local swink.my.id")
+    sub.add_parser("project-list"); sub.add_parser("engine-registry")
+    for action in ("project-add","project-select","project-delete"):
+        t=sub.add_parser(action);t.add_argument("project")
+    t=sub.add_parser("environment-set");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("url",nargs="?",default="")
+    t=sub.add_parser("mission-plan");t.add_argument("plan")
+    t=sub.add_parser("mission-run");t.add_argument("plan");t.add_argument("--plan-id",required=True);t.add_argument("--authorized",action="store_true");t.add_argument("--confirm-target");t.add_argument("--resume")
+    t=sub.add_parser("vault-report");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("mission_id");t.add_argument("--format",choices=("json","md","csv","jsonl","html","sarif"),default="json")
+    t=sub.add_parser("mission-compare");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("baseline");t.add_argument("current")
     a=p.parse_args(argv)
     try:
         if a.command in (None,"menu"): menu()
@@ -262,6 +274,21 @@ def main(argv=None):
             report=projectsql.check(a.project, a.clubsnight_root, a.swink_root)
             result(report)
             return 2 if report["failed"] else 0
+        elif a.command=="project-list": print_json({"selected":projects.selected_project(),"projects":projects.list_projects()})
+        elif a.command=="project-add":projects.add_project(a.project);print("Project added.")
+        elif a.command=="project-select":projects.select_project(a.project);print("Project selected.")
+        elif a.command=="project-delete":projects.delete_project(a.project);print("Project configuration removed; vault retained.")
+        elif a.command=="environment-set":projects.set_environment(a.project,a.environment,a.url);print("Environment saved.")
+        elif a.command=="engine-registry": print_json(registry.catalog())
+        elif a.command=="mission-plan":print_json(missions.plan(missions.load_plan(a.plan)))
+        elif a.command=="mission-run":
+            value=missions.run(missions.load_plan(a.plan),a.plan_id,authorized=a.authorized,confirmed_target=a.confirm_target,progress=mission_ui.progress,mission_id=a.resume)
+            mission_ui.report(value)
+            return 0 if value["status"]=="complete" else 130 if value["status"]=="stopped" else 2
+        elif a.command=="mission-compare":print_json(missions.compare_missions(a.project,a.environment,a.baseline,a.current))
+        elif a.command=="vault-report":
+            v=vault.Vault(storage.ROOT,a.project,a.environment,a.mission_id,resume=True)
+            print("Report saved:",str(v.export(a.format)))
         elif a.command=="doctor": print_json(doctor())
         elif a.command=="checklist": print_checklist()
         elif a.command=="profiles": print_json(storage.profiles())
@@ -288,3 +315,4 @@ def main(argv=None):
         print("Error:", str(e).encode("unicode_escape").decode("ascii") if isinstance(e,(ValueError,OSError))
               else type(e).__name__, file=sys.stderr)
         return 1
+

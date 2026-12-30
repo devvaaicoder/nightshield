@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from . import sqlcheck
+from . import sqlcheck, storage
 
 CASES = json.loads(Path(__file__).with_name("query_cases.json").read_text(encoding="utf-8"))
 CHOICES = ("all", "clubsnight", "swink", "demo")
@@ -14,9 +14,10 @@ CHOICES = ("all", "clubsnight", "swink", "demo")
 def source_drift(case, root):
     """Compare literal SQL and bind expressions. Never execute checkout contents."""
     path = Path(root) / case["path"]
-    if not path.is_file() or path.stat().st_size > 2_000_000:
-        raise ValueError("Missing or oversized source: " + case["path"])
-    source = path.read_text(encoding="utf-8")
+    if any(p.is_symlink() for p in (path,*path.parents)):
+        raise ValueError("Symbolic link source input refused.")
+    if not path.is_file(): raise ValueError("Missing source file.")
+    source = storage.read_regular(path,2_000_000).decode("utf-8")
     changed = []
     for name, (_, sql, args) in case["calls"].items():
         pattern = (r'env\.DB\.prepare\(\s*(["`])' + re.escape(sql)
@@ -137,3 +138,4 @@ def check(project="all", clubsnight_root=None, swink_root=None):
             "checks": sum(s["checks"] for s in suites.values()),
             "queries": sum(s.get("queries", 0) for s in suites.values()),
             "failed": failed, "status": "FAIL" if failed else "PASS", "suites": suites}
+
