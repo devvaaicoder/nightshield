@@ -31,6 +31,7 @@ def xml_root(path):
     # and no external/entity declarations. No entities or external DTD are accepted.
     try: text=raw.decode("utf-8-sig")
     except UnicodeError: raise ValueError("Only UTF-8 XML is supported.") from None
+    if chr(0) in text: raise ValueError("Invalid XML encoding.")
     if re.search(r"<!\s*ENTITY\b",text,re.I): raise ValueError("XML entities are not accepted.")
     if re.search(r"<!\s*DOCTYPE\b",text,re.I):
         m=re.match(r'\s*(?:<\?xml[^?]*\?>\s*)?<!DOCTYPE\s+(items|issues|nmaprun)\s*(\[[\s\S]*?\]\s*)?>',text,re.I)

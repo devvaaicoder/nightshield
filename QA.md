@@ -1,11 +1,7 @@
-# QA release receipt — v0.6.0
-Linux x86_64, Python 3.12.16, tested December 30, 2026.
-58 unittest cases passed (48 inherited, 10 new).
-- npm lockfile, Go module and Python requirements inventory; dependency drift.
-- Regular-file read, symlink/FIFO rejection, size cap.
-- Scoped HAR filtering and regression comparison scope mismatch.
-- GUI environment allowlist and no automatic target forwarding.
-- Inherited loopback HTTP/TLS, quarantine and external report tests passed.
-External process adapters remain simulated in tests; no vendor binary
-installed/started, no actual production web request, no physical Android test.
-No CVE service call and no claim of complete SBOM or malware clearance.
+# NIGHTSHIELD 0.7 QA
+Linux x86-64, local unittest discovery, 67 passed. Includes synthetic loopback
+HTTP and TLS, fixture importers, archive replacement and skip accounting,
+explicit target confirmation, hardlink exclusion, XML encoding and incomplete
+report handling. SQL demo passed 34 checks. A simulated incorrect lookup
+produces exit 2. Vendor launches use mocks. No physical Android, third-party
+binary, live website or project database validation.

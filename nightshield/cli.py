@@ -5,7 +5,7 @@ import shutil
 import sys
 import os
 from . import __version__
-from . import web, storage, supply, har, compare, tools, importers, research, dependency
+from . import web, storage, supply, har, compare, tools, importers, research, dependency, sqlcheck
 
 TOOLS = ("java", "burpsuite", "zap.sh", "semgrep", "gitleaks", "trivy", "osv-scanner", "ssh")
 
@@ -24,11 +24,12 @@ def result(report):
     print_json(report)
     print("Report saved:",str(path),file=sys.stderr)
 
-def run_web(profile, authorized):
+def run_web(profile, authorized, confirmed=None):
     name=storage.profile_name(profile)
     url=storage.profiles().get(name)
     if not url: raise ValueError("Set this profile's target first.")
     if not authorized: raise ValueError("Explicit authorization required for this one HEAD request.")
+    if confirmed is not None and url != confirmed: raise ValueError("Target changed. Confirm again.")
     r=web.audit(url)
     r["profile"]=name
     result(r)
@@ -174,7 +175,7 @@ def menu():
         print("\nNIGHTSHIELD " + __version__ + " | profile: " + selected)
         print("[1] Profiles / targets\n[2] Select profile\n[3] Set or clear selected URL\n[4] HTTP / cookie / TLS audit"
               "\n[5] Quarantine ZIP / dependency review\n[6] Offline HAR review\n[7] Compare reports"
-              "\n[8] Environment doctor\n[9] Two-account testing checklist\n[10] External tool integrations\n[11] YesWeHack seven-tool toolkit\n[12] Dependency inventory / drift\n[0] Exit")
+              "\n[8] Environment doctor\n[9] Two-account testing checklist\n[10] External tool integrations\n[11] YesWeHack seven-tool toolkit\n[12] Dependency inventory / drift\n[13] SQL binding and account isolation (local demo)\n[0] Exit")
         try:
             choice=input("Select: ").strip()
             if choice=="0": return
@@ -189,7 +190,7 @@ def menu():
                 if not target: print("Set target first."); continue
                 print("Target:",target)
                 if input("Authorize exactly one HEAD request? Type YES: ").strip()=="YES":
-                    run_web(selected,True)
+                    run_web(selected,True,confirmed=target)
             elif choice=="5":
                 path=input("ZIP path: ").strip()
                 sha=input("Expected SHA-256 (optional): ").strip() or None
@@ -203,6 +204,7 @@ def menu():
             elif choice=="10": integrations(selected)
             elif choice=="11": research_menu(selected)
             elif choice=="12":dependency_menu(selected)
+            elif choice=="13": result(sqlcheck.check())
             else: print("Choose an available module.")
         except (EOFError,KeyboardInterrupt):
             print(); return
@@ -239,9 +241,14 @@ def main(argv=None):
     t=sub.add_parser("artifact");t.add_argument("path")
     t=sub.add_parser("dependency");t.add_argument("format",choices=("npm","go","python"));t.add_argument("path");t.add_argument("--profile")
     t=sub.add_parser("dependency-drift");t.add_argument("baseline");t.add_argument("current")
+    sub.add_parser("sql-check")
     a=p.parse_args(argv)
     try:
         if a.command in (None,"menu"): menu()
+        elif a.command=="sql-check":
+            report=sqlcheck.check()
+            result(report)
+            return 2 if report["failed"] else 0
         elif a.command=="doctor": print_json(doctor())
         elif a.command=="checklist": print_checklist()
         elif a.command=="profiles": print_json(storage.profiles())

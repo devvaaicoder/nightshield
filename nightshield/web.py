@@ -25,7 +25,10 @@ def target_url(value):
     port = p.port
     if port is not None and not 1 <= port <= 65535:
         raise ValueError("Invalid port.")
-    if p.scheme == "http" and not (host == "localhost" or (ip and ip.is_loopback)):
+    if p.scheme == "http" and host == "localhost":
+        host = "127.0.0.1"
+        ip = ipaddress.ip_address(host)
+    if p.scheme == "http" and not (ip and ip.is_loopback):
         raise ValueError("Plain HTTP is permitted only for a local laboratory.")
     netloc = ("[" + host + "]" if ip and ip.version == 6 else host) + (":" + str(port) if port is not None else "")
     return urlunsplit((p.scheme, netloc, p.path or "/", "", ""))
@@ -84,7 +87,7 @@ def audit(url):
     conn = (http.client.HTTPSConnection(p.hostname, p.port, timeout=10, context=ssl.create_default_context())
             if p.scheme == "https" else http.client.HTTPConnection(p.hostname, p.port, timeout=10))
     try:
-        conn.request("HEAD", p.path, headers={"User-Agent": "Nightshield/0.6 security configuration audit",
+        conn.request("HEAD", p.path, headers={"User-Agent": "Nightshield/0.7 security configuration audit",
                                                "Connection": "close", "Accept": "*/*"})
         # TLS metadata after the verified connection, before the response may close it.
         tls = {"verified": True, "protocol": conn.sock.version()} if p.scheme == "https" and isinstance(conn.sock, ssl.SSLSocket) else None

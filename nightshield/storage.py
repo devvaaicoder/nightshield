@@ -61,7 +61,7 @@ def profiles(root=None):
     for k, v in d.items():
         profile_name(k)
         if not isinstance(v, str): raise ValueError("Invalid profile target.")
-        if v: target_url(v)
+        if v: d[k]=target_url(v)
     return d
 
 def set_profile(name, url, root=None):
@@ -77,13 +77,15 @@ def save(report, root=None):
     d = private_dir(private_dir(root) / "reports")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     report = dict(report, created_utc=stamp)
-    # Unique name even when multiple processes write concurrently.
-    fd, path = tempfile.mkstemp(prefix="report-" + stamp + "-", suffix=".json", dir=d)
+    # Only expose complete report files after successful serialization.
+    fd, path = tempfile.mkstemp(prefix=".pending-" + stamp + "-", suffix=".tmp", dir=d)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(report, f, indent=2, ensure_ascii=True, sort_keys=True)
             f.write("\n")
+        final=d / ("report-" + pathlib.Path(path).stem[len(".pending-"):] + ".json")
+        os.replace(path,final)
     except BaseException:
         os.unlink(path)
         raise
-    return pathlib.Path(path)
+    return final

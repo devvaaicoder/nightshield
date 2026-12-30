@@ -122,12 +122,13 @@ def launch_burp(authorized=False,root=None):
     return launch_gui("burp",authorized,root)
 
 def snapshot(source,dest,include_env=False):
+    if pathlib.Path(source).expanduser().is_symlink(): raise ValueError("Source directory link refused.")
     p=pathlib.Path(source).expanduser().resolve(strict=True)
     if not p.is_dir() or p==pathlib.Path.home().resolve() or p==pathlib.Path(p.anchor):
         raise ValueError("Select a project source directory, not an entire home or filesystem.")
     if p==dest or p in dest.parents:raise ValueError("Snapshot cannot be nested inside the selected source.")
     count=total=skipped=0
-    for base,dirs,files in os.walk(p,followlinks=False):
+    for base,dirs,files,dirfd in os.fwalk(p,follow_symlinks=False):
         dirs[:]=sorted(x for x in dirs if not x.startswith(".") and x not in SKIP_DIR and not (pathlib.Path(base)/x).is_symlink())
         for name in sorted(files):
             src=pathlib.Path(base)/name
@@ -137,12 +138,12 @@ def snapshot(source,dest,include_env=False):
             if src.suffix.lower() not in TEXT_SUFFIX and name not in (".env","Dockerfile","Makefile") and not name.startswith((".env.","Dockerfile.")):
                 skipped+=1;continue
             try:
-                fd=os.open(src,os.O_RDONLY|getattr(os,"O_NOFOLLOW",0)|getattr(os,"O_NONBLOCK",0))
+                fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=dirfd)
             except OSError:skipped+=1;continue
             try:
                 with os.fdopen(fd,"rb") as f:
                     st=os.fstat(f.fileno())
-                    if not stat.S_ISREG(st.st_mode) or st.st_size>MAX_FILE:
+                    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_size>MAX_FILE:
                         skipped+=1;continue
                     data=f.read(MAX_FILE+1)
             except OSError:skipped+=1;continue

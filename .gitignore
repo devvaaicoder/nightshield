@@ -10,3 +10,12 @@ quarantine/
 *.pcap
 *.pcapng
 *.zip
+*.db
+*.sqlite*
+*.pem
+*.key
+*.sarif
+*.jsonl
+profiles.json
+approved-tools.json
+report-*.json

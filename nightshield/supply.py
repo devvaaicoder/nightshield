@@ -3,6 +3,8 @@ No extraction, imports, subprocesses, installation or network access.
 """
 import collections
 import hashlib
+import io
+from .storage import read_regular
 import json
 import pathlib
 import re
@@ -79,7 +81,8 @@ def package_metadata(data, name):
 def audit_archive(path, expected_sha256=None):
     path = pathlib.Path(path)
     if not path.is_file() or path.is_symlink(): raise ValueError("Select a regular ZIP file.")
-    digest = sha256(path)
+    snapshot = read_regular(path, MAX_ARCHIVE)
+    digest = hashlib.sha256(snapshot).hexdigest()
     if expected_sha256 is not None:
         if not re.fullmatch(r"[0-9a-fA-F]{64}", expected_sha256): raise ValueError("Invalid SHA-256.")
         if digest != expected_sha256.lower(): raise ValueError("SHA-256 mismatch; archive not read.")
@@ -93,7 +96,7 @@ def audit_archive(path, expected_sha256=None):
             row = {"rule":rule, "file":path}
             if line is not None: row["line"] = line
             report["findings"].append(row)
-    with zipfile.ZipFile(path) as z:
+    with zipfile.ZipFile(io.BytesIO(snapshot)) as z:
         entries = z.infolist()
         if len(entries)>MAX_ENTRIES or sum(i.file_size for i in entries)>MAX_EXPANDED:
             raise ValueError("Archive exceeds inventory size limits.")
@@ -110,9 +113,12 @@ def audit_archive(path, expected_sha256=None):
                 add("archive.symlink", n); continue
             if i.flag_bits&1:
                 add("archive.encrypted", n); continue
+            if i.compress_type not in (zipfile.ZIP_DEFLATED, zipfile.ZIP_STORED):
+                add("archive.unsupported_compression", n); continue
             if not i.is_dir(): usable.append(i)
         report["entries"] = len(entries)
         report["files"] = sum(not i.is_dir() for i in entries)
+        report["files_skipped"] = report["files"] - len(usable)
         report["expanded_bytes"] = sum(i.file_size for i in entries)
         for i in usable:
             n=i.filename
@@ -148,7 +154,8 @@ def audit_archive(path, expected_sha256=None):
             if base in ("package-lock.json","go.sum") or base.endswith(".lock"): continue
             if not (pathlib.PurePosixPath(n).suffix.lower() in TEXT_SUFFIX or base.startswith("Dockerfile") or base==".env"): continue
             for number,line in enumerate(raw.decode("utf-8",errors="replace").splitlines(),1):
-                if len(line)>8192: continue
+                if len(line)>8192:
+                    add("archive.line_limit",n,number); continue
                 for rule,regex in PATTERNS.items():
                     if regex.search(line): add(rule,n,number)
         report["counts"] = dict(sorted(counts.items()))

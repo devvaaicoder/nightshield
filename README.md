@@ -1,21 +1,34 @@
-# NIGHTSHIELD CLI v0.6.0 — Defensive Security Toolkit
+# NIGHTSHIELD CLI v0.7.0 — Defensive Security Toolkit
 
-A standalone successor to v0.5 for authorized, non-destructive audit work.
+A standalone successor to v0.6 for authorized, non-destructive audit work.
 Python 3.9+ standard library only; no root, Docker, pip, external tools or user-data credentials required.
 Tested on Linux x86_64 / Python 3.12.16. ARM64, Termux, Acode terminal with Python and proot are intended compatible, not tested on physical Android.
 
-## Install and run
-Linux Mint / Ubuntu: if Python 3 and unzip are not installed, use your distro's package manager.
-Termux: `pkg install python unzip`. Use `termux-setup-storage` only if accessing Downloads requires it.
-Extract the ZIP into a fresh directory; do not overwrite v0.2.
+## Run from the repository root
 
 ```bash
-unzip nightshield-v0.6.zip
-cd nightshield-v06
 python3 nightshield.py doctor
 python3 nightshield.py
 python3 -m unittest discover -v
 ```
+
+## SQL regression demo (menu 13)
+
+Run `python3 nightshield.py sql-check` to check a parameterized sample query against
+an in-memory SQLite fixture. It checks 11 literal values for each of three
+synthetic owners and verifies the resulting table. Exit 2 indicates failed
+expectations. No profile, external URL, project SQL, or production database is used.
+Passing this demo gives no assurance about any deployed website. Run independent
+integration tests on each project's own data-access layer for that purpose.
+
+## Release 0.7
+
+The web menu verifies the confirmed target again. Plain HTTP localhost is
+mapped to IPv4 loopback. ZIP analysis hashes and parses the same bounded memory
+snapshot (up to 128 MiB plus parsing overhead). Stored and DEFLATE members are
+supported. Other compression and overlong source lines are flagged. The local
+scanner copy uses POSIX directory descriptors and excludes hard-linked files.
+Completed JSON reports appear via atomic rename. No OS sandbox is provided.
 
 Choose modules from the numbered menu, or use explicit CLI subcommands.
 Profiles are local, default targets empty. Set each target to a public URL you own and have authority to test, without credentials, query strings, fragments or sensitive path values.
