@@ -1,7 +1,7 @@
 {
   "clubsnight": {
     "repo": "devvaaicoder/clubsnight-fullstack",
-    "ref": "57d3f7d65ebc4e535b1a0bb31dc730cbb52aa14c",
+    "ref": "3d28a1776aeb59555d99e9b8efa75d8e9b94ec53",
     "path": "backend/push.js",
     "calls": {
       "claim": [
@@ -38,6 +38,16 @@
         301,
         "UPDATE push_device_tokens SET enabled = ?, updated_at = ? WHERE subject = ?",
         "enabled, new Date().toISOString(), actor.sub"
+      ],
+      "recipients": [
+        177,
+        "SELECT DISTINCT p.token, p.subject, p.platform, p.endpoint, p.p256dh, p.auth FROM live_follows f JOIN push_device_tokens p ON p.subject = f.follower_subject WHERE f.host_subject = ? AND p.enabled = 1 AND p.subject != ?",
+        "hostSubject, hostSubject"
+      ],
+      "register": [
+        262,
+        "INSERT INTO push_device_tokens (token, subject, username, platform, endpoint, p256dh, auth, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(token) DO UPDATE SET subject = excluded.subject, username = excluded.username, platform = excluded.platform, endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth, enabled = excluded.enabled, updated_at = excluded.updated_at",
+        "token, actor.sub, uname, platform, endpoint, p256dh, auth, enabled, nowIso"
       ]
     }
   },
@@ -70,6 +80,21 @@
         369,
         "SELECT user_id, doc FROM pages WHERE slug=?",
         "slug"
+      ],
+      "page_owner": [
+        670,
+        "SELECT id FROM pages WHERE slug = ? AND user_id = ?",
+        "slug, user.id"
+      ],
+      "soft_delete": [
+        681,
+        "UPDATE pages SET status='deleted',updated_at=datetime('now'),publish_nonce=? WHERE slug=? AND user_id=? AND status!='deleted'",
+        "nonce,slug,user.id"
+      ],
+      "media_delete": [
+        520,
+        "DELETE FROM creator_media WHERE r2_key=? AND user_id=? AND state='deleting'",
+        "p.key,user.id"
       ]
     }
   }

@@ -5,7 +5,7 @@ import shutil
 import sys
 import os
 from . import __version__
-from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql, projects, missions, mission_ui, registry, vault
+from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql, projects, missions, mission_ui, registry, vault, statement
 
 TOOLS = ("java", "burpsuite", "zap.sh", "semgrep", "gitleaks", "trivy", "osv-scanner", "ssh")
 
@@ -267,6 +267,7 @@ def main(argv=None):
     t=sub.add_parser("mission-run");t.add_argument("plan");t.add_argument("--plan-id",required=True);t.add_argument("--authorized",action="store_true");t.add_argument("--confirm-target");t.add_argument("--resume")
     t=sub.add_parser("vault-report");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("mission_id");t.add_argument("--format",choices=("json","md","csv","jsonl","html","sarif"),default="json")
     t=sub.add_parser("mission-compare");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("baseline");t.add_argument("current")
+    t=sub.add_parser("vault-statement");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("mission_id");t.add_argument("--control",choices=statement.CONTROLS,default="general");t.add_argument("--affected-commit");t.add_argument("--baseline-commit");t.add_argument("--baseline-mission");t.add_argument("--stdout",action="store_true")
     a=p.parse_args(argv)
     try:
         if a.command in (None,"menu"): menu()
@@ -286,6 +287,11 @@ def main(argv=None):
             mission_ui.report(value)
             return 0 if value["status"]=="complete" else 130 if value["status"]=="stopped" else 2
         elif a.command=="mission-compare":print_json(missions.compare_missions(a.project,a.environment,a.baseline,a.current))
+        elif a.command=="vault-statement":
+            v=vault.Vault(storage.ROOT,a.project,a.environment,a.mission_id,resume=True)
+            path,text=statement.create(v,a.control,a.affected_commit,a.baseline_commit,a.baseline_mission)
+            if a.stdout:print(text)
+            else:print("Statement saved:",str(path))
         elif a.command=="vault-report":
             v=vault.Vault(storage.ROOT,a.project,a.environment,a.mission_id,resume=True)
             print("Report saved:",str(v.export(a.format)))

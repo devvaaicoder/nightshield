@@ -32,8 +32,10 @@ def clubsnight(db, run, expect):
         CREATE TABLE live_push_dispatches(room_id TEXT PRIMARY KEY, host_subject TEXT,
             sent_count INTEGER, created_at TEXT);
         CREATE TABLE push_device_tokens(token TEXT PRIMARY KEY, subject TEXT,
-            enabled INTEGER, updated_at TEXT);
-        INSERT INTO push_device_tokens VALUES
+            enabled INTEGER, updated_at TEXT, username TEXT, platform TEXT, endpoint TEXT,p256dh TEXT,auth TEXT);
+        CREATE TABLE live_follows(host_subject TEXT,follower_subject TEXT);
+        INSERT INTO live_follows VALUES ('H','A'), ('H','H'), ('X','B');
+        INSERT INTO push_device_tokens(token,subject,enabled,updated_at) VALUES
             ('t1','A',1,'old'), ('t2','A',0,'old'), ('t3','B',1,'old');
     """)
     expect("claim", run("claim", "room", "A", "first").rowcount, 1)
@@ -44,24 +46,32 @@ def clubsnight(db, run, expect):
            [("room", "A", 2, "first")])
     expect("owner", run("owner", "t1").fetchall(), [("A",)])
     expect("initial", run("counts", "A").fetchall(), [(2, 1)])
+    expect("only active opted-in follower",[(r[0],r[1]) for r in run("recipients","H","H").fetchall()],[("t1","A")])
+    expect("different host scope",[(r[0],r[1]) for r in run("recipients","X","X").fetchall()],[("t3","B")])
     expect("toggle", run("toggle", 0, "new", "A").rowcount, 2)
     expect("disabled", run("counts", "A").fetchall(), [(2, 0)])
     expect("different owner", run("remove", "t3", "A").rowcount, 0)
     expect("one device", run("remove", "t1", "A").rowcount, 1)
     expect("remaining", run("owner", "t2").fetchall(), [("A",)])
     expect("clear", run("clear", "A").rowcount, 1)
-    expect("other account unchanged", db.execute("SELECT * FROM push_device_tokens").fetchall(),
+    expect("other account unchanged", db.execute("SELECT token,subject,enabled,updated_at FROM push_device_tokens").fetchall(),
            [("t3", "B", 1, "old")])
+    expect("new synthetic device", run("register","qa-dev","A","qa-a","web","dummy","dummy","dummy",1,"first").rowcount,1)
+    expect("controlled new sign-in rebind", run("register","qa-dev","B","qa-b","web","dummy","dummy","dummy",1,"later").rowcount,1)
+    expect("old association removed",run("owner","qa-dev").fetchall(),[("B",)])
+    expect("stale follower not delivered",[(r[0],r[1]) for r in run("recipients","H","H").fetchall()],[])
 
 
 def swink(db, run, expect):
     db.executescript("""
         CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT UNIQUE, google_sub TEXT UNIQUE,
             plan TEXT, plan_expires_at TEXT, status TEXT DEFAULT 'active', role TEXT DEFAULT 'user');
-        CREATE TABLE pages(slug TEXT PRIMARY KEY, user_id INTEGER, doc TEXT);
+        CREATE TABLE pages(id INTEGER PRIMARY KEY, slug TEXT UNIQUE, user_id INTEGER, doc TEXT, status TEXT DEFAULT 'published',updated_at TEXT,publish_nonce TEXT);
+        CREATE TABLE creator_media(r2_key TEXT PRIMARY KEY,user_id INTEGER,state TEXT);
         CREATE TABLE ai_request_budget(day TEXT, user_id INTEGER, calls INTEGER,
             PRIMARY KEY(day,user_id));
-        INSERT INTO pages VALUES ('studio',1,'{}'), ('other',2,'[]');
+        INSERT INTO pages(id,slug,user_id,doc) VALUES (1,'studio',1,'{}'), (2,'other',2,'[]');
+        INSERT INTO creator_media VALUES ('qa-media-a',1,'deleting'), ('qa-media-b',2,'deleting'), ('qa-media-ready',1,'ready');
         INSERT INTO users(email,status) VALUES ('b@example.invalid','active'),
             ('c@example.invalid','disabled');
     """)
@@ -78,6 +88,16 @@ def swink(db, run, expect):
            [("b",), (None,), ("a",)])
     expect("page", run("page", "studio").fetchall(), [(1, "{}")])
     expect("missing page", run("page", "empty").fetchall(), [])
+    expect("page owner",run("page_owner","studio",1).fetchall(),[(1,)])
+    expect("other account not owner",run("page_owner","studio",2).fetchall(),[])
+    expect("other account cannot delete page",run("soft_delete","qa-n1","studio",2).rowcount,0)
+    expect("owner deletes own synthetic page",run("soft_delete","qa-n2","studio",1).rowcount,1)
+    expect("repeat deletion idempotent",run("soft_delete","qa-n3","studio",1).rowcount,0)
+    expect("other page unchanged",db.execute("SELECT status FROM pages WHERE id=2").fetchall(),[("published",)])
+    expect("other account media unchanged",run("media_delete","qa-media-b",1).rowcount,0)
+    expect("ready media not deletable by state",run("media_delete","qa-media-ready",1).rowcount,0)
+    expect("owner deleting media row",run("media_delete","qa-media-a",1).rowcount,1)
+    expect("remaining synthetic media",db.execute("SELECT r2_key FROM creator_media ORDER BY r2_key").fetchall(),[("qa-media-b",),("qa-media-ready",)])
     # Keep the day stable even when CI spans UTC midnight.
     day = ["2026-01-01"]
     db.create_function("date", 1, lambda value: day[0] if value == "now" else None)
