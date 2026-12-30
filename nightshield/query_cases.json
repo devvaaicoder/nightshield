@@ -1,0 +1,76 @@
+{
+  "clubsnight": {
+    "repo": "devvaaicoder/clubsnight-fullstack",
+    "ref": "57d3f7d65ebc4e535b1a0bb31dc730cbb52aa14c",
+    "path": "backend/push.js",
+    "calls": {
+      "claim": [
+        169,
+        "INSERT INTO live_push_dispatches (room_id, host_subject, sent_count, created_at) VALUES (?, ?, 0, ?) ON CONFLICT(room_id) DO NOTHING",
+        "roomId, hostSubject, nowIso"
+      ],
+      "sent": [
+        212,
+        "UPDATE live_push_dispatches SET sent_count = ? WHERE room_id = ?",
+        "sent, roomId"
+      ],
+      "counts": [
+        226,
+        "SELECT COUNT(*) AS total, SUM(CASE WHEN enabled = 1 THEN 1 ELSE 0 END) AS active FROM push_device_tokens WHERE subject = ?",
+        "actor.sub"
+      ],
+      "owner": [
+        282,
+        "SELECT subject FROM push_device_tokens WHERE token = ?",
+        "token"
+      ],
+      "remove": [
+        286,
+        "DELETE FROM push_device_tokens WHERE token = ? AND subject = ?",
+        "token, actor.sub"
+      ],
+      "clear": [
+        288,
+        "DELETE FROM push_device_tokens WHERE subject = ?",
+        "actor.sub"
+      ],
+      "toggle": [
+        301,
+        "UPDATE push_device_tokens SET enabled = ?, updated_at = ? WHERE subject = ?",
+        "enabled, new Date().toISOString(), actor.sub"
+      ]
+    }
+  },
+  "swink": {
+    "repo": "devvaaicoder/swink.my.id",
+    "ref": "2b388acc5078732a9779caaa2a9339f8c1484ce3",
+    "path": "apps/edge/src/index.ts",
+    "calls": {
+      "budget": [
+        285,
+        "INSERT INTO ai_request_budget(day,user_id,calls)\n    SELECT date('now'),?,1 WHERE\n      COALESCE((SELECT SUM(calls) FROM ai_request_budget WHERE day=date('now')),0)<30\n    ON CONFLICT(day,user_id) DO UPDATE SET calls=calls+1 WHERE calls<3",
+        "user.id"
+      ],
+      "lookup": [
+        330,
+        "SELECT id,email,plan,plan_expires_at,google_sub,status,role FROM users WHERE email=? AND google_sub=?",
+        "cleanEmail,googleSub"
+      ],
+      "signup": [
+        333,
+        "INSERT OR IGNORE INTO users (email, google_sub, plan) VALUES (?, ?, 'free')",
+        "cleanEmail, googleSub"
+      ],
+      "link": [
+        334,
+        "UPDATE users SET google_sub=? WHERE email=? AND google_sub IS NULL AND status='active' AND NOT EXISTS(SELECT 1 FROM users WHERE google_sub=?)",
+        "googleSub, cleanEmail, googleSub"
+      ],
+      "page": [
+        369,
+        "SELECT user_id, doc FROM pages WHERE slug=?",
+        "slug"
+      ]
+    }
+  }
+}

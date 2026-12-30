@@ -1,4 +1,4 @@
-# NIGHTSHIELD CLI v0.7.0 — Defensive Security Toolkit
+# NIGHTSHIELD CLI v0.8.0 — Defensive Security Toolkit
 
 A standalone successor to v0.6 for authorized, non-destructive audit work.
 Python 3.9+ standard library only; no root, Docker, pip, external tools or user-data credentials required.
@@ -12,14 +12,35 @@ python3 nightshield.py
 python3 -m unittest discover -v
 ```
 
-## SQL regression demo (menu 13)
+## Local SQL regression (menu 13)
 
-Run `python3 nightshield.py sql-check` to check a parameterized sample query against
-an in-memory SQLite fixture. It checks 11 literal values for each of three
-synthetic owners and verifies the resulting table. Exit 2 indicates failed
-expectations. No profile, external URL, project SQL, or production database is used.
-Passing this demo gives no assurance about any deployed website. Run independent
-integration tests on each project's own data-access layer for that purpose.
+```bash
+python3 nightshield.py sql-check
+python3 nightshield.py sql-check --project clubsnight
+python3 nightshield.py sql-check --project swink
+python3 nightshield.py sql-check --project demo
+# Optional comparison against local repository roots
+python3 nightshield.py sql-check --clubsnight-root ../clubsnight-fullstack --swink-root ../swink.my.id
+```
+
+The default runs all suites on separate in-memory SQLite databases with dummy rows.
+ClubsNight covers seven statements for push preferences, device ownership and
+dispatch deduplication. Swink covers five for account linking, page reads and
+per-user and daily AI limits. The demo adds 34 sample checks.
+
+CI uses the reviewed SQL snapshots in `nightshield/query_cases.json` without
+access to other repositories. Each entry records the original starting line,
+literal SQL and bind expressions at the listed commit. With a source root,
+the matching suite first looks for each literal prepare/bind call in the file.
+A mismatch skips that suite and returns exit 2, as do failed expectations.
+Missing source or invalid configuration returns 1. This text comparison is
+sensitive to formatting and cannot tell whether a call is active. To update,
+review the source change, update the snapshot, revision and affected tests,
+then rerun with both roots. Checkout code is never loaded as a module.
+
+These are SQL-level regression tests on minimal schemas. They do not run Worker
+logic, migrations, authorization middleware or Cloudflare D1. No network
+access or production credentials are needed.
 
 ## Release 0.7
 

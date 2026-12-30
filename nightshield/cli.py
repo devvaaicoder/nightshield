@@ -5,7 +5,7 @@ import shutil
 import sys
 import os
 from . import __version__
-from . import web, storage, supply, har, compare, tools, importers, research, dependency, sqlcheck
+from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql
 
 TOOLS = ("java", "burpsuite", "zap.sh", "semgrep", "gitleaks", "trivy", "osv-scanner", "ssh")
 
@@ -175,7 +175,7 @@ def menu():
         print("\nNIGHTSHIELD " + __version__ + " | profile: " + selected)
         print("[1] Profiles / targets\n[2] Select profile\n[3] Set or clear selected URL\n[4] HTTP / cookie / TLS audit"
               "\n[5] Quarantine ZIP / dependency review\n[6] Offline HAR review\n[7] Compare reports"
-              "\n[8] Environment doctor\n[9] Two-account testing checklist\n[10] External tool integrations\n[11] YesWeHack seven-tool toolkit\n[12] Dependency inventory / drift\n[13] SQL binding and account isolation (local demo)\n[0] Exit")
+              "\n[8] Environment doctor\n[9] Two-account testing checklist\n[10] External tool integrations\n[11] YesWeHack seven-tool toolkit\n[12] Dependency inventory / drift\n[13] SQL checks (ClubsNight, Swink, demo)\n[0] Exit")
         try:
             choice=input("Select: ").strip()
             if choice=="0": return
@@ -204,7 +204,9 @@ def menu():
             elif choice=="10": integrations(selected)
             elif choice=="11": research_menu(selected)
             elif choice=="12":dependency_menu(selected)
-            elif choice=="13": result(sqlcheck.check())
+            elif choice=="13":
+                project = input("Project [all/clubsnight/swink/demo] (all): ").strip().lower()
+                result(projectsql.check(project or "all"))
             else: print("Choose an available module.")
         except (EOFError,KeyboardInterrupt):
             print(); return
@@ -241,12 +243,15 @@ def main(argv=None):
     t=sub.add_parser("artifact");t.add_argument("path")
     t=sub.add_parser("dependency");t.add_argument("format",choices=("npm","go","python"));t.add_argument("path");t.add_argument("--profile")
     t=sub.add_parser("dependency-drift");t.add_argument("baseline");t.add_argument("current")
-    sub.add_parser("sql-check")
+    sql = sub.add_parser("sql-check")
+    sql.add_argument("--project", choices=projectsql.CHOICES, default="all")
+    sql.add_argument("--clubsnight-root", help="Verify calls against local clubsnight-fullstack")
+    sql.add_argument("--swink-root", help="Verify calls against local swink.my.id")
     a=p.parse_args(argv)
     try:
         if a.command in (None,"menu"): menu()
         elif a.command=="sql-check":
-            report=sqlcheck.check()
+            report=projectsql.check(a.project, a.clubsnight_root, a.swink_root)
             result(report)
             return 2 if report["failed"] else 0
         elif a.command=="doctor": print_json(doctor())
