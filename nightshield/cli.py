@@ -93,13 +93,23 @@ def integrations(selected):
         except (ValueError,OSError) as e:print("Kesalahan:",str(e).encode("unicode_escape").decode("ascii"))
         except Exception as e:print("Modul gagal:",type(e).__name__)
 
+def show_research_plan(choice, action=None):
+    for line in ui_text.yeswehack_plan(choice, action):
+        print(line)
+
+
 def research_menu(selected):
     while True:
         choice=choose("TOOLKIT YESWEHACK | Profil lama: "+selected,ui_text.YESWEHACK)
         try:
             if choice=="0":return
-            if choice=="8":print_json(tools.status());continue
+            if choice in ui_text.YESWEHACK_DETAILS:
+                show_research_plan(choice)
+            if choice=="8":
+                show_research_plan(choice, "status")
+                print_json(tools.status());continue
             if choice=="9":
+                show_research_plan(choice, "approval")
                 tool=choose("Pilih alat GUI",tuple((k,k,"Buka GUI terpasang tanpa meneruskan target.") for k in tools.GUI_TOOLS)+(BACK,))
                 if tool=="0":continue
                 if tool not in tools.GUI_TOOLS:raise ValueError("Unknown GUI tool.")
@@ -111,15 +121,19 @@ def research_menu(selected):
             if choice=="3":
                 fmt=choose("Format inventaris Subfinder",(("1","JSONL","Impor daftar host JSON Lines yang sudah ada."),("2","Teks biasa","Impor daftar host teks yang sudah ada."),BACK))
                 if fmt not in ("1","2"):continue
+                show_research_plan(choice, "import")
                 import_selected("subfinder-jsonl" if fmt=="1" else "subfinder-text",input("File inventaris offline: ").strip(),link)
             elif choice=="4":
+                show_research_plan(choice, "import")
                 import_selected("nuclei-jsonl",input("File laporan offline: ").strip(),link)
             elif choice in ("1","2","5","6","7"):
                 tool={"1":"burp","2":"caido","5":"ghidra","6":"ida","7":"wireshark"}[choice]
                 action=choose("Aksi "+tool,(("1","Buka GUI berizin","Tidak meneruskan target, proxy atau memulai scan."),("2","Fingerprint artefak" if tool in ("ghidra","ida") else "Impor ekspor offline","Baca file lokal milik sendiri; tanpa request baru."),BACK))
                 if action=="1":
+                    show_research_plan(choice, "gui")
                     if input("Buka GUI terpasang? Ketik YES: ").strip()=="YES":print_json(tools.launch_gui(tool,True))
                 elif action=="2":
+                    show_research_plan(choice, "artifact" if tool in ("ghidra","ida") else "import")
                     path=input("File lokal: ").strip()
                     if tool in ("ghidra","ida"):
                         r=research.artifact(path)
