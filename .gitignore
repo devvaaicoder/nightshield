@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.nightshield/
+reports/
+quarantine/
+*.har
+*.pcap
+*.pcapng
+*.zip
