@@ -59,6 +59,39 @@ YESWEHACK = (
     ("0", "Kembali", "Kembali ke menu utama."),
 )
 
+# Informasi edukatif dan rencana offline; bukan pengganti dokumentasi upstream.
+YESWEHACK_DETAILS = {
+    "1": ("Burp Suite", "Proxy dan audit keamanan HTTP.", "Memahami pola respons HTTP dari ekspor audit milik sendiri.", "Impor XML yang sudah ada dan rangkum temuan; jangan anggap label vendor sebagai bukti produksi.", "Format XML yang valid dan profil yang sesuai; tidak ada request baru."),
+    "2": ("Caido", "Lingkungan audit HTTP dan inspeksi traffic.", "Mengamati distribusi status HTTP dari data ekspor yang sah.", "Ringkasan status dari CSV; status saja tidak membuktikan celah.", "CSV dengan kolom status yang didukung; tidak ada traffic baru."),
+    "3": ("Subfinder", "Inventaris nama host untuk pengelolaan aset.", "Meninjau cakupan inventaris milik sendiri dan perubahan aset.", "Impor daftar JSONL atau teks yang sudah ada; ringkasan bukan bukti host aktif atau rentan.", "Format inventaris valid dan scope profil tepat; tidak ada kueri DNS."),
+    "4": ("Nuclei", "Pemindai berbasis template; modul ini hanya membaca laporan yang sudah ada.", "Membantu triase temuan dari laporan audit yang diotorisasi.", "Ringkas hasil dan tingkat keparahan yang dilaporkan; validasi terpisah diperlukan sebelum disebut terkonfirmasi.", "JSONL valid; tidak menjalankan pemindai atau mengambil template."),
+    "5": ("Ghidra", "Lingkungan analisis artefak perangkat lunak.", "Mengenali file build milik sendiri sebelum review manual.", "Fingerprint SHA-256 dan jenis berkas; bukan hasil reverse engineering atau bukti celah.", "File lokal yang sah; tidak menjalankan binary."),
+    "6": ("IDA", "Lingkungan disassembly yang membutuhkan instalasi dan lisensi yang sah.", "Mencatat identitas artefak build sebelum pemeriksaan manual.", "Fingerprint SHA-256 dan jenis berkas; tidak menyimpulkan kerentanan binary.", "File lokal yang sah; tidak menjalankan binary."),
+    "7": ("Wireshark", "Penganalisis protokol jaringan.", "Memahami komposisi protokol dari ekspor paket yang sudah tersedia.", "Ringkasan protokol tanpa menyimpan payload; tidak membuktikan kompromi.", "Ekspor JSON dengan struktur yang didukung; tidak memulai capture."),
+    "8": ("Status alat", "Pemeriksaan ketersediaan dan izin executable.", "Membedakan alat terdeteksi dari alat yang telah disetujui.", "Daftar status lokal; deteksi bukan bukti alat sudah siap atau aman.", "Tidak meluncurkan executable."),
+    "9": ("Setujui alat GUI", "Pencatatan izin executable lokal.", "Mencegah peluncuran program yang belum diperiksa.", "Status persetujuan lokal; bukan sertifikasi vendor.", "Penerbit dan SHA-256 harus diperiksa operator."),
+}
+
+def yeswehack_plan(choice, action=None):
+    """Return fixed educational plan lines (no file data, network or execution)."""
+    name, description, purpose, impact, verify = YESWEHACK_DETAILS[choice]
+    mode = {
+        "gui": "Buka aplikasi terpasang yang sudah disetujui; tidak meneruskan target atau memulai audit.",
+        "import": "Baca ekspor lokal yang sah, validasi format, lalu simpan ringkasan hasil.",
+        "artifact": "Baca artefak lokal, hitung digest dan identifikasi signature, lalu simpan ringkasan.",
+        "status": "Baca status alat lokal; tampilkan hasil tanpa meluncurkan executable.",
+        "approval": "Periksa identitas executable dan catat persetujuan setelah konfirmasi operator.",
+    }.get(action, "Pilih aksi yang tersedia dan tinjau rencana sebelum melanjutkan.")
+    return (
+        "MODUL: " + name,
+        "DESKRIPSI: " + description,
+        "KEGUNAAN: " + purpose,
+        "IMPACT / OUTPUT: " + impact,
+        "LANGKAH: " + mode,
+        "VERIFIKASI / BATAS KESIMPULAN: " + verify,
+    )
+
+
 DEPENDENCIES = (
     ("1", "npm package-lock", "Inventaris komponen dari package-lock JSON lokal; tidak menjalankan npm atau mengunduh paket."),
     ("2", "Go modules", "Inventaris dependensi dari go.mod lokal; tidak menjalankan Go atau mengunduh modul."),

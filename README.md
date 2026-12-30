@@ -129,6 +129,12 @@ https://www.yeswehack.com/learn-bug-bounty/top-7-hacking-tools-ai
 | IDA | Approved GUI launch; local artifact SHA-256 and file signature |
 | Wireshark | Approved GUI launch; existing packet-dissection JSON protocol summary |
 
+Each menu selection presents its description, purpose, expected impact/output,
+next step and verification limits. Selecting an available action displays the
+corresponding plan before the existing operation. These explanations can be
+viewed repeatedly; they do not add scanning, capture, target forwarding or
+new tool execution capabilities.
+
 No external tools are bundled, installed or auto-updated. Menus 10 and 11 use
 the same executable trust registry. No target, file, scan, capture, proxy or
 debug command is passed to GUI applications; they open normally, with the
