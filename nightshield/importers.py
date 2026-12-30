@@ -15,7 +15,7 @@ from .web import observations
 from .storage import read_regular
 
 FORMATS = ("burp-xml", "zap-json", "nmap-xml", "nuclei-jsonl", "semgrep-json", "gitleaks-json",
-           "trivy-json", "osv-json", "sarif", "caido-csv", "subfinder-jsonl", "subfinder-text", "wireshark-json")
+           "trivy-json", "osv-json", "sarif", "caido-csv", "subfinder-jsonl", "subfinder-text", "wireshark-json", "artex-evidence-json")
 MAX_BYTES = 32 * 1024 * 1024
 MAX_ROWS = 100000
 SEVERITIES = {"critical","high","medium","low","info","informational","unknown",
@@ -183,6 +183,10 @@ def nuclei(path):
 
 def import_report(format,path,target=None):
     if format not in FORMATS:raise ValueError("Unsupported report format.")
+    if format == "artex-evidence-json":
+        if target is not None: raise ValueError("Aggregate scope cannot be independently verified.")
+        from . import artex_evidence
+        return artex_evidence.review(path)
     from . import research
     if format in ("caido-csv","subfinder-jsonl","subfinder-text","wireshark-json"):
         if format=="caido-csv":r=research.caido_csv(path)
