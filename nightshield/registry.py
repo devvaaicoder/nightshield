@@ -119,6 +119,9 @@ def _definitions():
                           ("offline-import",), ("trivy-json",)),
         "osv-scanner": _external("OSV Scanner", "https://google.github.io/osv-scanner/output/",
                                 ("offline-import",), ("osv-json",)),
+        "artex-evidence": _external("ARTEX normalized evidence review", "NIGHTSHIELD own aggregate schema",
+                                    ("offline-import",), ("artex-evidence-json",),
+                                    note="Operator-normalized counts only; no native ARTEX export, binary or upstream execution."),
         "sarif": _external("SARIF 2.x summary", "https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html",
                           ("offline-import",), ("sarif",)),
     }
