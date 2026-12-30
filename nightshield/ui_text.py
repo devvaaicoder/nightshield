@@ -23,6 +23,7 @@ MAIN = (
     ("16", "Registry engine", "Lihat mode asli, parser, referensi upstream, dan status izin lokal; tidak menjalankan atau memverifikasi binary."),
     ("17", "Bantuan dan glosarium", "Panduan memilih menu, alur misi, istilah keamanan, serta batas validasinya."),
     ("18", "Audit Laravel/PHP", "Audit source dan Composer lock lokal, atau impor JSON Composer audit. Tidak menjalankan PHP/Composer."),
+    ("19", "Ketahanan layanan (offline)", "Analisis ringkasan health, latency, 429/5xx dan pemblokiran WAF. Tidak menghasilkan traffic atau mengubah proteksi."),
     ("0", "Keluar", "Akhiri menu Nightshield."),
 )
 
@@ -107,6 +108,7 @@ ENVIRONMENTS = (
 )
 
 TASKS = (
+    ("resilience-review", "Review ketahanan offline", "Baca ringkasan health/traffic agregat; hentikan langkah lanjutan pada tanda gangguan. Tidak mengirim request."),
     ("head", "HEAD publik terbatas", "Satu request tanpa isi ke URL tepat yang disetujui; rangkum status, header, cookie flags dan TLS."),
     ("har", "Review HAR offline", "Ringkas response header/cookie dari file traffic QA lokal; no raw values."),
     ("session-review", "Review sesi HAR", "Ringkasan HAR dan checklist sesi manual; tidak memvalidasi perilaku login atau mengeksploitasi sesi."),
@@ -195,7 +197,8 @@ def show_help():
     print("3. Periksa cakupan, daftar langkah dan anggaran request sebelum konfirmasi.")
     print("4. Jalankan misi yang disetujui. Hasil ringkas tersimpan di Evidence Vault.")
     print("5. Tinjau indikator secara manual pada sumber/akun QA; bandingkan dengan retest setara.")
-    print("Batas: tidak ada auto exploit, port scan, pengambilalihan sesi atau request selain HEAD tunggal terotorisasi.")
+    print("Batas: tidak ada auto exploit, port scan, pengambilalihan sesi, brute force, injeksi atau DDoS. PROD hanya HEAD tunggal terotorisasi.")
+    print("Menu 19 membaca laporan ketahanan offline, bukan menghasilkan beban/traffic.")
     print("Impor membaca laporan offline. GUI hanya dibuka manual tanpa target. Alat eksternal lokal perlu persetujuan dan bukan OS sandbox.")
     print("\nGLOSARIUM")
     for key, description in GLOSSARY.items():

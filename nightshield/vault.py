@@ -75,6 +75,7 @@ _REVIEW = frozenset((
     "php.composer_duplicate_package_review", "php.composer_invalid_package_review",
     "composer.abandoned_review", "composer.ignored_advisory_review",
     "composer.unreachable_repository_review",
+    "resilience.health_failed_review", "resilience.http_429_review", "resilience.http_5xx_review", "resilience.latency_review",
 ))
 _INVENTORY = frozenset(
     ["nmap.host." + k for k in ("up", "down", "unknown")]
@@ -89,12 +90,12 @@ _INVENTORY = frozenset(
        "php.route_reference", "php.auth_reference", "php.csrf_reference",
        "php.middleware_reference", "php.validation_reference", "php.pdo_prepared_reference",
        "php.composer_package_count", "php.composer_dev_package_count",
-       "php.composer_laravel_framework_reference"]
+       "php.composer_laravel_framework_reference", "resilience.waf_blocked_observation"]
 )
 _KINDS = frozenset(("external", "web", "har", "archive", "dependency",
                     "dependency-drift", "sql-check", "doctor", "artifact",
                     "session-review", "session-assessment", "infrastructure",
-                    "configuration-review", "manual-check", "retest", "source-review", "session-checklist", "php-audit", "composer-audit"))
+                    "configuration-review", "manual-check", "retest", "source-review", "session-checklist", "php-audit", "composer-audit", "resilience-review"))
 _FORMATS = frozenset(("burp-xml", "zap-json", "nmap-xml", "nuclei-jsonl",
                       "semgrep-json", "gitleaks-json", "trivy-json", "osv-json",
                       "sarif", "caido-csv", "subfinder-jsonl", "subfinder-text",
@@ -103,12 +104,12 @@ _METRICS = frozenset(("entries", "processed", "scope_filtered", "responses_with_
                       "files_scanned", "files_skipped", "files", "expanded_bytes",
                       "total_components", "added_components", "removed_components",
                       "added_packages", "removed_packages", "version_changed_packages",
-                      "checks", "queries", "failed", "requests", "out_of_scope", "not_tested", "NOT_TESTED", "bytes"))
+                      "checks", "queries", "failed", "requests", "out_of_scope", "not_tested", "NOT_TESTED", "bytes", "requests_observed", "duration_seconds", "status_429", "status_5xx", "p95_ms", "waf_blocked"))
 _COOKIE_KEYS = frozenset(("parsed", "unparsed", "missing_secure", "missing_httponly",
                           "missing_samesite", "none_without_secure"))
 _BOOL_KEYS = frozenset(("scope_verified", "incomplete", "findings_truncated",
-                        "checksum_expected", "checksum_match", "termux"))
-_STATUS_VALUES = frozenset(("PASS", "FAIL", "QUARANTINE", "UNVERIFIED"))
+                        "checksum_expected", "checksum_match", "termux", "health_ok"))
+_STATUS_VALUES = frozenset(("PASS", "FAIL", "QUARANTINE", "UNVERIFIED", "STOP_RECOMMENDED", "OBSERVE"))
 
 
 def _count(value):

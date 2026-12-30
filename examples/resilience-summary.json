@@ -1,0 +1,1 @@
+{"requests":100,"duration_seconds":60,"status_429":2,"status_5xx":0,"p95_ms":450,"health_ok":true,"waf_blocked":2}

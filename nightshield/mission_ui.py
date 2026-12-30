@@ -68,6 +68,12 @@ def report(value):
     names={"complete":"SELESAI","partial":"SEBAGIAN","failed":"GAGAL","stopped":"DIHENTIKAN"}
     print("\nMisi: "+names.get(value["status"],value["status"]))
     print("Tahap selesai: %d/%d" % (value["completed"],value["total"]))
+    reason={"resilience-stop":"Telemetri menunjukkan indikasi gangguan; langkah berikutnya dibatalkan. Tidak ada trafik uji tambahan.",
+            "health-limit":"Respons 429/5xx; langkah berikutnya dibatalkan.",
+            "sql-failed":"Regresi SQL sintetis gagal; periksa laporan.",
+            "time-budget":"Batas waktu antar-tugas tercapai.","scope-changed":"Scope berubah; susun rencana baru.",
+            "cancelled":"Dibatalkan operator.","task-failed":"Satu langkah gagal; periksa format dan lokasi input."}.get(value.get("reason"))
+    if reason:print("Alasan berhenti: "+reason)
     labels={"S5":"Super kritis","S4":"Kritis","S3":"Tinggi","S2":"Sedang","S1":"Rendah","S0":"Informasional","unknown":"Belum terklasifikasi"}
     for level in labels:
         print("%-24s : %s" % (level+" "+labels[level],value["severity"].get(level,0)))
@@ -152,6 +158,8 @@ def build_interactive():
     purpose=choose("Apa yang ingin Anda periksa?",ui_text.PURPOSES)
     if purpose=="0":return None
     steps=[]
+    if purpose in ("fullstack","infrastructure") and environment!="SRC":
+        _ask_path("File ringkasan health/traffic lokal (JSON agregat; tanpa request baru)","resilience-review",steps)
     if purpose in ("fullstack","website","infrastructure"):_head(steps,policy)
     if purpose in ("fullstack","api-auth","session","source","infrastructure"):
         _ask_path("File source/konfigurasi lokal","source-review",steps)
