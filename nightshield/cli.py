@@ -4,7 +4,9 @@ import platform
 import shutil
 import sys
 import os
-from . import __version__
+from . import __version__, terminal_ui, ui_text
+from .terminal_ui import choose, Cancelled
+from .mission_ui import BACK
 from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql, projects, missions, mission_ui, registry, vault, statement, php_audit
 
 TOOLS = ("java", "burpsuite", "zap.sh", "semgrep", "gitleaks", "trivy", "osv-scanner", "ssh")
@@ -55,87 +57,79 @@ def run_local_selected(tool,path,authorized,profile=None):
 
 def integrations(selected):
     while True:
-        print("\nEXTERNAL TOOL INTEGRATIONS | profile: " + selected)
-        print("[1] Tool status / installed paths\n[2] Approve installed executable (hash pin)\n[3] Revoke approval"
-              "\n[4] Launch Burp Suite GUI\n[5] Import Burp HTTP history or issue XML"
-              "\n[6] Semgrep local source review\n[7] Gitleaks local source review"
-              "\n[8] Import ZAP JSON\n[9] Import Nmap XML\n[10] Import Nuclei JSONL"
-              "\n[11] Import Trivy JSON\n[12] Import OSV JSON\n[13] Import Semgrep JSON"
-              "\n[14] Import Gitleaks JSON\n[15] Import SARIF\n[0] Back")
-        choice=input("Select: ").strip()
+        choice=choose("INTEGRASI ALAT | Profil lama: "+selected,ui_text.INTEGRATIONS)
         formats={"5":"burp-xml","8":"zap-json","9":"nmap-xml","10":"nuclei-jsonl","11":"trivy-json",
                  "12":"osv-json","13":"semgrep-json","14":"gitleaks-json","15":"sarif"}
         try:
             if choice=="0":return
             if choice=="1":print_json(tools.status())
             elif choice=="2":
-                key=input("Tool (burp / caido / ghidra / ida / wireshark / semgrep / gitleaks): ").strip()
-                path=input("Trusted installed executable path: ").strip()
-                expected=input("Independently verified SHA-256: ").strip()
-                if input("Confirm publisher and dependencies reviewed? Type YES: ").strip()=="YES":
+                key=choose("Pilih alat untuk izin executable",tuple((k,k,"Hanya executable yang sudah diperiksa dari sumber tepercaya.") for k in tools.EXECUTABLES)+(BACK,))
+                if key=="0":continue
+                path=input("Jalur executable terpasang tepercaya: ").strip()
+                expected=input("SHA-256 yang telah diverifikasi: ").strip()
+                if input("Penerbit dan dependensi telah diperiksa? Ketik YES: ").strip()=="YES":
                     print_json(tools.approve(key,path,expected))
-            elif choice=="3":tools.revoke(input("Tool: ").strip());print("Revoked.")
+            elif choice=="3":
+                key=choose("Pilih izin alat yang akan dicabut",tuple((k,k,"Cabut catatan persetujuan lokal; tidak menghapus aplikasi.") for k in tools.EXECUTABLES)+(BACK,))
+                if key!="0":tools.revoke(key);print("Izin dicabut.")
             elif choice=="4":
-                print("Burp GUI only. No target is forwarded, no proxy or scan configured.")
-                if input("Launch trusted installed application? Type YES: ").strip()=="YES":print_json(tools.launch_burp(True))
+                print("Hanya GUI Burp. Tidak meneruskan target, mengatur proxy atau memulai scan.")
+                if input("Buka aplikasi terpasang? Ketik YES: ").strip()=="YES":print_json(tools.launch_burp(True))
             elif choice in ("6","7"):
-                print("Local source snapshot only. External binary must be trusted; no OS network sandbox provided.")
-                path=input("Authorized local project directory: ").strip()
-                if input("Authorize local source review? Type YES: ").strip()=="YES":
+                print("Snapshot source lokal saja. Binary eksternal harus tepercaya; bukan sandbox jaringan OS.")
+                path=input("Folder proyek lokal berizin: ").strip()
+                if input("Izinkan audit source lokal? Ketik YES: ").strip()=="YES":
                     run_local_selected("semgrep" if choice=="6" else "gitleaks",path,True,
                                        selected if selected in storage.profiles() else None)
             elif choice in formats:
-                print("Use only your own sanitized report. Import does not run the scanner.")
-                path=input("Report path: ").strip()
+                print("Gunakan laporan sendiri yang disanitasi. Impor tidak menjalankan scanner.")
+                path=input("Lokasi file laporan: ").strip()
                 # Profile label is not proof of scope; Burp item XML can additionally filter exact origin.
                 link=selected if selected in storage.profiles() else None
                 import_selected(formats[choice],path,link)
-            else:print("Choose an available module.")
-        except (ValueError,OSError) as e:print("Error:",str(e).encode("unicode_escape").decode("ascii"))
-        except Exception as e:print("Module failed:",type(e).__name__)
+            else:print("Pilih modul yang tersedia.")
+        except Cancelled:print("Pilihan dibatalkan.")
+        except (ValueError,OSError) as e:print("Kesalahan:",str(e).encode("unicode_escape").decode("ascii"))
+        except Exception as e:print("Modul gagal:",type(e).__name__)
 
 def research_menu(selected):
     while True:
-        print("\nYESWEHACK TOOLKIT | profile: "+selected)
-        print("[1] Burp Suite (GUI / XML)\n[2] Caido (GUI / traffic CSV)\n[3] Subfinder (existing inventory)"
-              "\n[4] Nuclei (existing JSONL report)\n[5] Ghidra (GUI / artifact fingerprint)"
-              "\n[6] IDA (GUI / artifact fingerprint)\n[7] Wireshark (GUI / packet JSON)"
-              "\n[8] Tool status\n[9] Approve installed GUI executable\n[0] Back")
-        choice=input("Select: ").strip()
+        choice=choose("TOOLKIT YESWEHACK | Profil lama: "+selected,ui_text.YESWEHACK)
         try:
             if choice=="0":return
             if choice=="8":print_json(tools.status());continue
             if choice=="9":
-                tool=input("GUI tool name: ").strip()
+                tool=choose("Pilih alat GUI",tuple((k,k,"Buka GUI terpasang tanpa meneruskan target.") for k in tools.GUI_TOOLS)+(BACK,))
+                if tool=="0":continue
                 if tool not in tools.GUI_TOOLS:raise ValueError("Unknown GUI tool.")
-                path=input("Trusted installed executable path: ").strip()
-                sha=input("Independently verified SHA-256: ").strip()
-                if input("Publisher and dependencies reviewed? YES: ").strip()=="YES":print_json(tools.approve(tool,path,sha))
+                path=input("Jalur executable terpasang tepercaya: ").strip()
+                sha=input("SHA-256 yang telah diverifikasi: ").strip()
+                if input("Penerbit/dependensi telah ditinjau? Ketik YES: ").strip()=="YES":print_json(tools.approve(tool,path,sha))
                 continue
             link=selected if selected in storage.profiles() else None
             if choice=="3":
-                fmt=input("Inventory format [1] JSONL [2] plain text: ").strip()
+                fmt=choose("Format inventaris Subfinder",(("1","JSONL","Impor daftar host JSON Lines yang sudah ada."),("2","Teks biasa","Impor daftar host teks yang sudah ada."),BACK))
                 if fmt not in ("1","2"):continue
-                import_selected("subfinder-jsonl" if fmt=="1" else "subfinder-text",input("Existing inventory file: ").strip(),link)
+                import_selected("subfinder-jsonl" if fmt=="1" else "subfinder-text",input("File inventaris offline: ").strip(),link)
             elif choice=="4":
-                import_selected("nuclei-jsonl",input("Existing report file: ").strip(),link)
+                import_selected("nuclei-jsonl",input("File laporan offline: ").strip(),link)
             elif choice in ("1","2","5","6","7"):
                 tool={"1":"burp","2":"caido","5":"ghidra","6":"ida","7":"wireshark"}[choice]
-                print("[1] Launch approved GUI (no target forwarded)")
-                print("[2] "+("Fingerprint local artifact" if tool in ("ghidra","ida") else "Import own offline export"))
-                action=input("Select action: ").strip()
+                action=choose("Aksi "+tool,(("1","Buka GUI berizin","Tidak meneruskan target, proxy atau memulai scan."),("2","Fingerprint artefak" if tool in ("ghidra","ida") else "Impor ekspor offline","Baca file lokal milik sendiri; tanpa request baru."),BACK))
                 if action=="1":
-                    if input("Launch installed GUI? YES: ").strip()=="YES":print_json(tools.launch_gui(tool,True))
+                    if input("Buka GUI terpasang? Ketik YES: ").strip()=="YES":print_json(tools.launch_gui(tool,True))
                 elif action=="2":
-                    path=input("Local file: ").strip()
+                    path=input("File lokal: ").strip()
                     if tool in ("ghidra","ida"):
                         r=research.artifact(path)
                         if link:r["profile"]=link
                         result(r)
                     else:import_selected({"burp":"burp-xml","caido":"caido-csv","wireshark":"wireshark-json"}[tool],path,link)
-            else:print("Choose an available module.")
-        except (ValueError,OSError) as e:print("Error:",str(e).encode("unicode_escape").decode("ascii"))
-        except Exception as e:print("Module failed:",type(e).__name__)
+            else:print("Pilih modul yang tersedia.")
+        except Cancelled:print("Pilihan dibatalkan.")
+        except (ValueError,OSError) as e:print("Kesalahan:",str(e).encode("unicode_escape").decode("ascii"))
+        except Exception as e:print("Modul gagal:",type(e).__name__)
 
 def profile_link(profile):
     if not profile:return None
@@ -158,16 +152,14 @@ def run_dependency(fmt,path,profile=None):
 
 def dependency_menu(selected):
     while True:
-        print("\nDEPENDENCY INTELLIGENCE | profile: "+selected)
-        print("[1] npm package-lock inventory\n[2] Go module inventory\n[3] Python requirements inventory\n[4] Compare dependency versions\n[0] Back")
-        choice=input("Select: ").strip()
+        choice=choose("INVENTARIS DEPENDENSI | Profil lama: "+selected,ui_text.DEPENDENCIES)
         if choice=="0":return
         if choice in ("1","2","3"):
-            run_dependency({"1":"npm","2":"go","3":"python"}[choice],input("Local manifest/lockfile: ").strip(),
+            run_dependency({"1":"npm","2":"go","3":"python"}[choice],input("File manifest/lock lokal: ").strip(),
                            selected if selected in storage.profiles() else None)
         elif choice=="4":
-            result(dependency.drift(storage.load_json(input("Baseline report: ").strip()),storage.load_json(input("Current report: ").strip())))
-        else:print("Choose an available module.")
+            result(dependency.drift(storage.load_json(input("File laporan baseline: ").strip()),storage.load_json(input("File laporan terbaru: ").strip())))
+        else:print("Pilih modul yang tersedia.")
 
 def print_banner():
     banner = "   _  _____________ __ ________\n  / |/ /  _/ ___/ // /_  __/ __/\n /    // // (_ / _  / / / _\\ \\\n/_/|_/___/\\___/_//_/ /_/ /___/\n       ____ __ _________   ___\n      / __// // /  _/ _/  / _ \\\n     _\\ \\ / _  // // _/__/ // /\n    /___//_//_/___/___/____/___/"
@@ -175,70 +167,75 @@ def print_banner():
     if shutil.get_terminal_size((80,24)).columns < 40: banner = "NIGHTSHIELD // NS"
     print(("\033[92m" if color else "") + banner + ("\033[0m" if color else ""))
     print("N I G H T S H I E L D | " + __version__)
-    print("Private Security Framework")
+    print("Framework Audit Keamanan Privat")
 
 def menu():
     print_banner()
     selected="custom"
     while True:
-        print("\nNIGHTSHIELD " + __version__ + " | profile: " + selected)
-        print("[1] Profiles / targets\n[2] Select profile\n[3] Set or clear selected URL\n[4] HTTP / cookie / TLS audit"
-              "\n[5] Quarantine ZIP / dependency review\n[6] Offline HAR review\n[7] Compare reports"
-              "\n[8] Environment doctor\n[9] Two-account testing checklist\n[10] External tool integrations\n[11] YesWeHack seven-tool toolkit\n[12] Dependency inventory / drift\n[13] SQL checks (ClubsNight, Swink, demo)\n[14] Mission Control\n[15] Projects & environments\n[16] Engine registry\n[0] Exit")
         try:
-            choice=input("Select: ").strip()
+            try: current=projects.selected_project() or "belum dipilih"
+            except (ValueError,OSError):current="registry belum tersedia"
+            choice=choose("NIGHTSHIELD "+__version__+" | Proyek misi: "+current+" | Profil lama: "+selected,ui_text.MAIN,default="14")
             if choice=="0": return
             if choice=="1": print_json(storage.profiles())
             elif choice=="2":
-                selected=storage.profile_name(input("Profile name (existing or new): ").strip())
+                rows=tuple((k,k,"Profil URL tunggal untuk menu lama.") for k in storage.profiles())
+                picked=choose("Pilih profil lama",rows+(("new","Buat nama profil baru","Isi nama, lalu set URL pada menu 3."),BACK),default=selected)
+                if picked=="new":selected=storage.profile_name(input("Nama profil baru: ").strip())
+                elif picked!="0":selected=picked
             elif choice=="3":
-                storage.set_profile(selected,input("Authorized URL (blank clears): ").strip())
-                print("Saved profile.")
+                storage.set_profile(selected,input("URL milik sendiri/berizin (Enter menghapus URL): ").strip())
+                print("Profil disimpan.")
             elif choice=="4":
                 target=storage.profiles().get(selected)
-                if not target: print("Set target first."); continue
+                if not target: print("Atur URL profil lama pada menu 3 terlebih dahulu."); continue
                 print("Target:",target)
-                if input("Authorize exactly one HEAD request? Type YES: ").strip()=="YES":
+                if input("Izinkan tepat satu HEAD publik? Ketik YES: ").strip()=="YES":
                     run_web(selected,True,confirmed=target)
             elif choice=="5":
-                path=input("ZIP path: ").strip()
-                sha=input("Expected SHA-256 (optional): ").strip() or None
+                path=mission_ui._path("File ZIP lokal",False)
+                sha=input("SHA-256 yang diharapkan (opsional): ").strip() or None
                 result(supply.audit_archive(path,sha))
             elif choice=="6":
-                print("Use a sanitized HAR from only your own synthetic test account.")
-                run_har(input("HAR path: ").strip(),selected if selected in storage.profiles() else None)
-            elif choice=="7": result(compare.compare(input("Baseline JSON: ").strip(),input("New JSON: ").strip()))
+                print("Gunakan HAR sintetis milik sendiri yang sudah disanitasi.")
+                run_har(mission_ui._path("File HAR",False),selected if selected in storage.profiles() else None)
+            elif choice=="7": result(compare.compare(mission_ui._path("File JSON baseline",False),mission_ui._path("File JSON baru",False)))
             elif choice=="8": print_json(doctor())
             elif choice=="9": print_checklist()
             elif choice=="10": integrations(selected)
             elif choice=="11": research_menu(selected)
             elif choice=="12":dependency_menu(selected)
             elif choice=="13":
-                project = input("Project [all/clubsnight/swink/demo] (all): ").strip().lower()
-                result(projectsql.check(project or "all"))
+                suite=choose("Regresi SQL sintetis",ui_text.SQL+(BACK,),default="all")
+                if suite!="0":result(projectsql.check(suite))
             elif choice=="14": mission_ui.mission_menu()
             elif choice=="15": mission_ui.project_menu()
-            elif choice=="16": print_json(registry.catalog())
-            else: print("Choose an available module.")
+            elif choice=="16": mission_ui.show_registry()
+            elif choice=="17":ui_text.show_help()
+            elif choice=="18":
+                opt=choose("Pemeriksaan Laravel/PHP",(("1","Audit source PHP/Laravel","Baca konfigurasi, routing, middleware dan lockfile lokal; tanpa eksekusi PHP."),("2","Impor audit Composer","Ringkas JSON advisori offline yang sudah tersedia."),BACK))
+                if opt=="1":result(php_audit.audit(mission_ui._path("Folder proyek lokal",False)))
+                elif opt=="2":result(php_audit.composer_audit_report(mission_ui._path("File JSON Composer audit",False)))
+        except Cancelled:
+            print("Pilihan dibatalkan.")
         except (EOFError,KeyboardInterrupt):
             print(); return
         except Exception as e:
             if isinstance(e,(ValueError,OSError)):
-                print("Error:",str(e).encode("unicode_escape").decode("ascii"))
+                print("Kesalahan:",str(e).encode("unicode_escape").decode("ascii"))
             else:
-                print("Module failed:",type(e).__name__)
+                print("Modul gagal:",type(e).__name__)
 
 def print_checklist():
-    print("Use two designated test accounts. Via the normal user interface, verify A's own test object is not visible to B, "
-          "logout terminates the test session, and login/recovery flows work as intended. "
-          "Record expected vs observed without capturing real user data. For HTTP inspection, export a sanitized own-session HAR "
-          "from browser DevTools or a supported proxy and use offline HAR review. Burp Suite is not bundled; approved installed GUI and offline imports are available in the integrations menu.")
+    print("Gunakan dua akun QA sintetis yang diotorisasi. Melalui antarmuka biasa, periksa bahwa objek uji milik akun A tidak terlihat oleh B, logout mengakhiri sesi, dan login/pemulihan berfungsi. Catat ekspektasi dan hasil tanpa mengumpulkan data pengguna asli. Ekspor HAR yang sudah disanitasi untuk analisis header offline.")
 
 def main(argv=None):
-    p=argparse.ArgumentParser(description="NIGHTSHIELD defensive security CLI")
+    p=argparse.ArgumentParser(description="NIGHTSHIELD — Audit keamanan defensif. Jalankan menu atau help untuk panduan Bahasa Indonesia.")
     p.add_argument("--version",action="version",version=__version__)
+    p.add_argument("--numeric",action="store_true",help="Gunakan menu angka, tanpa kontrol panah.")
     sub=p.add_subparsers(dest="command")
-    sub.add_parser("menu"); sub.add_parser("doctor"); sub.add_parser("checklist")
+    sub.add_parser("menu",help="Menu interaktif"); sub.add_parser("doctor",help="Diagnostik lingkungan"); sub.add_parser("checklist",help="Panduan uji dua akun");sub.add_parser("help",help="Panduan dan kamus Bahasa Indonesia");sub.add_parser("kamus",help="Panduan dan kamus istilah keamanan")
     sub.add_parser("profiles")
     s=sub.add_parser("set-profile"); s.add_argument("name"); s.add_argument("url",nargs="?",default="")
     w=sub.add_parser("web"); w.add_argument("profile"); w.add_argument("--authorized",action="store_true")
@@ -271,8 +268,10 @@ def main(argv=None):
     t=sub.add_parser("php-audit");t.add_argument("path");t.add_argument("--profile")
     t=sub.add_parser("composer-audit-import");t.add_argument("path");t.add_argument("--profile")
     a=p.parse_args(argv)
+    terminal_ui.NUMERIC_ONLY=a.numeric
     try:
         if a.command in (None,"menu"): menu()
+        elif a.command in ("help","kamus"):ui_text.show_help()
         elif a.command=="sql-check":
             report=projectsql.check(a.project, a.clubsnight_root, a.swink_root)
             result(report)
@@ -325,7 +324,8 @@ def main(argv=None):
         print("Stopped.",file=sys.stderr);return 130
     except Exception as e:
         # Do not print untrusted data or network error bodies.
-        print("Error:", str(e).encode("unicode_escape").decode("ascii") if isinstance(e,(ValueError,OSError))
+        print("Kesalahan:", str(e).encode("unicode_escape").decode("ascii") if isinstance(e,(ValueError,OSError))
               else type(e).__name__, file=sys.stderr)
         return 1
+
 
