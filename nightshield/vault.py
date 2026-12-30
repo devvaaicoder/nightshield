@@ -34,7 +34,7 @@ _SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,47}\Z")
 _SEVERITY_PREFIXES = (
     "burp.severity.", "zap.severity.", "nuclei.severity.", "semgrep.severity.",
     "trivy.vulnerabilities.", "trivy.misconfigurations.", "trivy.secrets.",
-    "trivy.licenses.", "sarif.level.", "composer.severity.",
+    "trivy.licenses.", "sarif.level.", "composer.severity.", "artex.evidence.severity.",
 )
 _SEVERITY = {"info": "S0", "informational": "S0", "note": "S0", "none": "S0",
              "low": "S1", "medium": "S2", "high": "S3", "critical": "S4",
@@ -99,7 +99,7 @@ _KINDS = frozenset(("external", "web", "har", "archive", "dependency",
 _FORMATS = frozenset(("burp-xml", "zap-json", "nmap-xml", "nuclei-jsonl",
                       "semgrep-json", "gitleaks-json", "trivy-json", "osv-json",
                       "sarif", "caido-csv", "subfinder-jsonl", "subfinder-text",
-                      "wireshark-json", "npm", "go", "python"))
+                      "wireshark-json", "artex-evidence-json", "npm", "go", "python"))
 _METRICS = frozenset(("entries", "processed", "scope_filtered", "responses_with_headers",
                       "files_scanned", "files_skipped", "files", "expanded_bytes",
                       "total_components", "added_components", "removed_components",
