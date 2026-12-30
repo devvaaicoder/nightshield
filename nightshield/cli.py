@@ -5,7 +5,7 @@ import shutil
 import sys
 import os
 from . import __version__
-from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql, projects, missions, mission_ui, registry, vault, statement
+from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql, projects, missions, mission_ui, registry, vault, statement, php_audit
 
 TOOLS = ("java", "burpsuite", "zap.sh", "semgrep", "gitleaks", "trivy", "osv-scanner", "ssh")
 
@@ -268,6 +268,8 @@ def main(argv=None):
     t=sub.add_parser("vault-report");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("mission_id");t.add_argument("--format",choices=("json","md","csv","jsonl","html","sarif"),default="json")
     t=sub.add_parser("mission-compare");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("baseline");t.add_argument("current")
     t=sub.add_parser("vault-statement");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("mission_id");t.add_argument("--control",choices=statement.CONTROLS,default="general");t.add_argument("--affected-commit");t.add_argument("--baseline-commit");t.add_argument("--baseline-mission");t.add_argument("--stdout",action="store_true")
+    t=sub.add_parser("php-audit");t.add_argument("path");t.add_argument("--profile")
+    t=sub.add_parser("composer-audit-import");t.add_argument("path");t.add_argument("--profile")
     a=p.parse_args(argv)
     try:
         if a.command in (None,"menu"): menu()
@@ -287,6 +289,11 @@ def main(argv=None):
             mission_ui.report(value)
             return 0 if value["status"]=="complete" else 130 if value["status"]=="stopped" else 2
         elif a.command=="mission-compare":print_json(missions.compare_missions(a.project,a.environment,a.baseline,a.current))
+        elif a.command in ("php-audit","composer-audit-import"):
+            r=php_audit.audit(a.path) if a.command=="php-audit" else php_audit.composer_audit_report(a.path)
+            name=profile_link(a.profile)
+            if name:r["profile"]=name
+            path=storage.save(r);print("Report saved:",str(path));print_json({"kind":r["kind"],"counts":r.get("counts",{}),"validation":r.get("validation","NOT_TESTED")})
         elif a.command=="vault-statement":
             v=vault.Vault(storage.ROOT,a.project,a.environment,a.mission_id,resume=True)
             path,text=statement.create(v,a.control,a.affected_commit,a.baseline_commit,a.baseline_mission)

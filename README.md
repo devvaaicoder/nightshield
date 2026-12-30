@@ -1,4 +1,4 @@
-# NIGHTSHIELD CLI v0.8.0 — Defensive Security Toolkit
+# NIGHTSHIELD CLI v0.9.0rc1 — Defensive Security Toolkit (release candidate)
 
 A standalone successor to v0.6 for authorized, non-destructive audit work.
 Python 3.9+ standard library only; no root, Docker, pip, external tools or user-data credentials required.
@@ -270,8 +270,8 @@ No automated exploitation, account takeover, injection, credential collection, s
 
 ## v0.9 core preview — Mission Control
 
-The v0.9 foundation is available for defensive QA while the complete release
-gate is still open. Existing v0.8 commands and the Modern Cyber opening remain.
+The v0.9.0rc1 foundation is available for defensive QA while the complete release
+gate is still open. This is a release candidate, not final v0.9.0. Existing v0.8 commands and the Modern Cyber opening remain.
 No production keys, customer data, or external tools are needed by mission mode.
 
 ### Projects, environments and mission review
@@ -373,3 +373,7 @@ does not represent the whole v0.9 specification as complete.
 ### Copy-ready security observation statement
 
 After a mission, use `python3 nightshield.py vault-statement clubsnight OFF MISSION_ID --control authorization --affected-commit HEX_REVISION --baseline-commit HEX_REVISION --stdout` to produce a private Indonesian letter for manual review and copy into email. Optional `--baseline-mission BASELINE_ID` compares same-project/environment aggregate records. The statement contains checked evidence digests, explicit validation status and retest request; operator-entered commits do not establish attribution. The tool never sends email or publishes evidence.
+
+### Laravel/PHP defensive source audit
+
+Use `python3 nightshield.py php-audit /path/to/authorized/local/project` or select the Laravel/PHP task in a source/fullstack mission. This inspects bounded local PHP/Blade/config/routing files and Composer lock metadata without evaluating PHP, running Artisan, installing dependencies, or reading .env/vendor/credential files. Debug/session/CSRF/raw-query/upload/output patterns are review indicators, not proven vulnerabilities. Existing owner-generated Composer audit JSON may be imported with `composer-audit-import report.json` or a `composer-audit` mission step. It never queries advisory servers or reports package/credential values. Official context: https://laravel.com/docs/deployment ; https://laravel.com/docs/csrf ; https://laravel.com/docs/authorization ; https://www.php.net/manual/en/pdo.prepared-statements.php ; https://getcomposer.org/doc/03-cli.md.

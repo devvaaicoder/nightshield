@@ -69,6 +69,10 @@ def create(v, control="general", affected_commit=None, baseline_commit=None, bas
     for record in records:
         evidence=record["report"]
         lines.append("- "+record["step_id"]+" | "+evidence["kind"]+" | SHA-256: "+vault._envelope(record)["sha256"])
+        observed=[(key,n) for key,n in sorted(evidence.get("counts",{}).items()) if n]
+        if observed:
+            lines.append("  Kategori observasi (bukan kerentanan terkonfirmasi): "+", ".join(k+"="+str(n) for k,n in observed[:10]))
+            if len(observed)>10:lines.append("  Kategori tambahan tersimpan di evidence lokal.")
         metrics=evidence.get("metrics",{})
         if metrics:
             lines.append("  Metrik: "+", ".join(k+"="+str(n) for k,n in sorted(metrics.items())))

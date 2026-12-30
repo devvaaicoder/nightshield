@@ -8,21 +8,21 @@ import json
 import pathlib
 import time
 
-from . import storage, projects, vault, registry, web, har, supply, dependency, projectsql, importers, research
+from . import storage, projects, vault, registry, web, har, supply, dependency, projectsql, importers, research, php_audit
 
 MAX_STEPS = 16
 MAX_PLAN = 64 * 1024
 MAX_SECONDS = 300
 PATH_KINDS = {"har", "archive", "dependency", "import-report", "artifact",
-              "source-review", "session-review"}
+              "source-review", "session-review", "php-audit", "composer-audit"}
 KINDS = PATH_KINDS | {"head", "sql-check", "session-checklist"}
 PURPOSES = {
     "fullstack": KINDS,
     "website": {"head", "har", "session-review", "session-checklist", "import-report"},
-    "api-auth": {"har", "source-review", "session-review", "session-checklist", "sql-check"},
+    "api-auth": {"har", "source-review", "session-review", "session-checklist", "sql-check", "php-audit"},
     "sql": {"sql-check", "source-review", "dependency"},
     "session": {"session-review", "session-checklist", "source-review", "har"},
-    "source": {"archive", "dependency", "source-review", "sql-check"},
+    "source": {"archive", "dependency", "source-review", "sql-check", "php-audit", "composer-audit"},
     "infrastructure": {"head", "import-report", "source-review"},
     "artifact": {"archive", "artifact", "import-report"},
     "custom": KINDS,
@@ -47,6 +47,7 @@ STEP_KEYS = {
     "dependency": {"kind", "path", "format"},
     "import-report": {"kind", "path", "format"}, "artifact": {"kind", "path"},
     "source-review": {"kind", "path"}, "session-review": {"kind", "path"},
+    "php-audit": {"kind","path"}, "composer-audit": {"kind","path"},
 }
 
 def _canonical(value):
@@ -104,7 +105,7 @@ def prepare(spec, root=None):
     for value in requested:
         step = _step(value)
         if step["kind"] not in PURPOSES[purpose]: raise ValueError("Task is not compatible with the selected purpose.")
-        if policy.environment=="SRC" and step["kind"] not in {"archive","dependency","source-review","sql-check","session-checklist","artifact"}:
+        if policy.environment=="SRC" and step["kind"] not in {"archive","dependency","source-review","sql-check","session-checklist","artifact","php-audit","composer-audit"}:
             raise ValueError("SRC is restricted to local source and artifact review; use OFF for report imports.")
         if step["kind"]=="sql-check" and step["suite"] not in {"demo",policy.project}:
             raise ValueError("SQL snapshots must match the selected project; use a separate mission per suite.")
@@ -152,6 +153,8 @@ def _run_step(step, target):
                 raise ValueError("Select a real local project directory.")
         return projectsql.check(step["suite"],source if step["suite"]=="clubsnight" else None,source if step["suite"]=="swink" else None)
     if k=="artifact": return research.artifact(p)
+    if k=="php-audit":return php_audit.audit(p)
+    if k=="composer-audit":return php_audit.composer_audit_report(p)
     if k=="source-review": return registry.source_review(p)
     if k=="session-review": return registry.session_review(p,target or None)
     if k=="session-checklist": return registry.session_checklist()
