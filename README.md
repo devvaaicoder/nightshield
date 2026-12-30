@@ -264,3 +264,106 @@ relative filenames and line numbers but no matched snippets.
 The implementation is original and inspired only by the defensive lessons of the ARTEX source review: scope separation, package pin review, egress minimization and report hygiene. None of either ARTEX archive, their installers, AI agent, proxy, exploit runner, Docker setup or third-party dependencies are bundled/executed. Both remain quarantined. v0.6 is the first source release for the private NIGHTSHIELD repository; v0.5 remains unchanged.
 
 No automated exploitation, account takeover, injection, credential collection, session interception, external active scanner execution, remote worker or unrestricted autonomous agent is available. This release is an audit/QA toolkit, not a full pentesting suite.
+
+
+## v0.9 core preview — Mission Control
+
+The v0.9 foundation is available for defensive QA while the complete release
+gate is still open. Existing v0.8 commands and the Modern Cyber opening remain.
+No production keys, customer data, or external tools are needed by mission mode.
+
+### Projects, environments and mission review
+
+```bash
+python3 nightshield.py project-list
+python3 nightshield.py project-add client-example
+python3 nightshield.py project-select client-example
+python3 nightshield.py environment-set client-example PROD https://YOUR-OWN-DOMAIN
+python3 nightshield.py menu
+# Menu 14 Mission Control; menu 15 Projects; menu 16 Engine registry
+```
+
+Projects default to five independent blank profiles: clubsnight, swink,
+monarchybali, project-04, project-05. Old v0.8 profiles remain separate. Explicit
+environment selection is required. PROD/STG/DEV accept a configured public HTTPS
+URL; LAB is literal loopback only; SRC is local source and artifact review;
+OFF is offline. A mission never guesses a scope, enumerates endpoints, follows
+redirects or forwards credentials. The sole optional online action in a mission
+is exactly one authorized HEAD with system TLS verification and an exact target
+confirmation. All scanner exports are imported locally; third-party tools are
+not executed automatically. DNS ownership and OS network isolation are not
+provided by the CLI. External legacy adapters keep their original explicit
+approval requirements.
+
+Example local plan file (change only paths to your own explicitly authorized files):
+
+```json
+{
+  "project": "clubsnight",
+  "environment": "OFF",
+  "purpose": "fullstack",
+  "steps": [
+    {"kind": "dependency", "format": "python", "path": "./requirements.txt"},
+    {"kind": "sql-check", "suite": "clubsnight"},
+    {"kind": "session-checklist"}
+  ]
+}
+```
+
+```bash
+python3 nightshield.py mission-plan plan.json
+python3 nightshield.py mission-run plan.json --plan-id REVIEWED_ID --authorized
+python3 nightshield.py engine-registry
+python3 nightshield.py vault-report clubsnight OFF MISSION_ID --format md
+python3 nightshield.py mission-compare clubsnight OFF BASELINE_ID CURRENT_ID
+```
+
+Review the printed plan before using its exact ID. For an authorized HEAD add
+`--confirm-target EXACT_REVIEWED_URL`. The plan hash binds environment, URL,
+task order, local input paths, and time budget; changed scope must be reviewed
+again. Individual offline files can change, so record reviewed artifact hashes
+separately. The plan executes sequentially with at most 16 distinct steps, one
+network request, a 10-second HEAD socket timeout, bounded local import sizes
+and a 10–300 second budget checked between tasks (not a hard subprocess wall
+timeout). HTTP 429/5xx, SQL regression failure, scope drift or Ctrl+C stop the
+remaining tasks. No automatic escalation. Offline-only partial missions may be
+resumed with `--resume MISSION_ID` and the same approved plan; completed verified
+records are not re-executed. Network mission resume is forbidden. A new
+authorized retest plan is required.
+
+Mission steps: `head`, `sql-check`, `har`, `archive`, `dependency`,
+`import-report`, `artifact`, `source-review`, `session-review`,
+`session-checklist`. Source review is a bounded heuristic, not a vulnerability
+validator. Session review imports a sanitized HAR and records header/cookie
+observations; the checklist is explicitly NOT_TESTED. Do not use live accounts
+or production data for sensitive behavioral testing. SQL uses the matching
+project's reviewed original query snapshots in disposable SQLite fixtures;
+an optional `"source_root":"../clubsnight-fullstack"` compares the literal
+query/bind expressions from the authorized local checkout. Separate missions
+for ClubsNight and Swink; demo is generic. Real D1 middleware and live access
+control are not exercised by the local SQL suite.
+
+### Evidence and validation
+
+`~/.nightshield/vault/PROJECT/ENVIRONMENT/MISSION_ID/` holds one private atomic
+checksum envelope per completed step, a checkpoint, summary and local exports.
+POSIX directories and files are owner-only (0700/0600); up to 64 aggregate
+records and 2 MiB per mission. No raw traffic, credentials, endpoint paths, or
+exploit payloads are retained. SHA-256 detects accidental corruption, not
+tampering by the account owner. Export supports JSON, JSONL, Markdown, HTML,
+CSV and aggregate-only SARIF (no invented individual findings). PDF is not
+included. Cross-engine aggregate counts may overlap; a count decrease does not
+prove a fix. S0–S4 map known report severity labels conservatively; S5 is an
+internal human-review level and never inferred from a scanner. Unknown or
+heuristic indicators are not confirmed vulnerabilities. Use the private
+[developer handoff template](docs/finding-report.md) for independently verified
+synthetic-account findings and retest results.
+
+Remaining release gates: no independently verified ARTEX defensive adapter
+(BaaRai and Hylix remain quarantined), no global retention/rotation, raw
+sensitive evidence encryption is not implemented because raw data are excluded,
+no autonomous active scanning or session takeover, no automatic per-finding
+correlation or live D1 regression, no physical Termux or third-party GUI
+compatibility verification. Mission mode is functional on tested Linux; it
+does not represent the whole v0.9 specification as complete.
+
