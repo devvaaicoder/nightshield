@@ -169,7 +169,15 @@ def dependency_menu(selected):
             result(dependency.drift(storage.load_json(input("Baseline report: ").strip()),storage.load_json(input("Current report: ").strip())))
         else:print("Choose an available module.")
 
+def print_banner():
+    banner = "   _  _____________ __ ________\n  / |/ /  _/ ___/ // /_  __/ __/\n /    // // (_ / _  / / / _\\ \\\n/_/|_/___/\\___/_//_/ /_/ /___/\n       ____ __ _________   ___\n      / __// // /  _/ _/  / _ \\\n     _\\ \\ / _  // // _/__/ // /\n    /___//_//_/___/___/____/___/"
+    color = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
+    print(("\033[92m" if color else "") + banner + ("\033[0m" if color else ""))
+    print("N I G H T S H I E L D | " + __version__)
+    print("Private Security Framework")
+
 def menu():
+    print_banner()
     selected="custom"
     while True:
         print("\nNIGHTSHIELD " + __version__ + " | profile: " + selected)
