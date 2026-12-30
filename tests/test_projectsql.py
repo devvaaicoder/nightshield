@@ -9,9 +9,9 @@ from nightshield import cli, projectsql
 class ProjectTests(unittest.TestCase):
     def test_default_coverage(self):
         r = projectsql.check()
-        self.assertEqual((r["queries"], r["checks"], r["failed"]), (12, 65, 0))
-        self.assertEqual(r["suites"]["clubsnight"]["queries"], 7)
-        self.assertEqual(r["suites"]["swink"]["queries"], 5)
+        self.assertEqual((r["queries"], r["checks"], r["failed"]), (17, 81, 0))
+        self.assertEqual(r["suites"]["clubsnight"]["queries"], 9)
+        self.assertEqual(r["suites"]["swink"]["queries"], 8)
 
     def test_fresh_fixtures(self):
         for name in ("clubsnight", "swink", "demo"):

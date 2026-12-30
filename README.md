@@ -24,9 +24,11 @@ python3 nightshield.py sql-check --clubsnight-root ../clubsnight-fullstack --swi
 ```
 
 The default runs all suites on separate in-memory SQLite databases with dummy rows.
-ClubsNight covers seven statements for push preferences, device ownership and
-dispatch deduplication. Swink covers five for account linking, page reads and
-per-user and daily AI limits. The demo adds 34 sample checks.
+ClubsNight covers nine statements for push preferences, device ownership,
+opted-in recipient selection and dispatch deduplication. Swink covers eight
+for account linking, page access/ownership, synthetic page/media deletion
+in valid states, per-user and daily AI limits. The 17 reviewed statements
+were checked against the actual repository revisions recorded in query_cases.json. The demo adds 34 sample checks; the whole suite now runs 81 assertions.
 
 CI uses the reviewed SQL snapshots in `nightshield/query_cases.json` without
 access to other repositories. Each entry records the original starting line,
@@ -367,3 +369,7 @@ correlation or live D1 regression, no physical Termux or third-party GUI
 compatibility verification. Mission mode is functional on tested Linux; it
 does not represent the whole v0.9 specification as complete.
 
+
+### Copy-ready security observation statement
+
+After a mission, use `python3 nightshield.py vault-statement clubsnight OFF MISSION_ID --control authorization --affected-commit HEX_REVISION --baseline-commit HEX_REVISION --stdout` to produce a private Indonesian letter for manual review and copy into email. Optional `--baseline-mission BASELINE_ID` compares same-project/environment aggregate records. The statement contains checked evidence digests, explicit validation status and retest request; operator-entered commits do not establish attribution. The tool never sends email or publishes evidence.

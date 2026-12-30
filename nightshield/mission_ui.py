@@ -1,7 +1,7 @@
 """Interactive mission and project entry points. No engine runs before approval."""
 import json
 import sys
-from . import missions, projects, registry, storage
+from . import missions, projects, registry, storage, vault, statement
 
 def show(value):
     print(json.dumps(value,ensure_ascii=True,indent=2,sort_keys=True))
@@ -116,10 +116,24 @@ def build_interactive():
 
 def mission_menu():
     print("\nMISSION CONTROL")
-    print("[1] Build mission\n[2] Load explicit local JSON plan\n[3] Engine registry\n[0] Back")
+    print("[1] Build mission\n[2] Load explicit local JSON plan\n[3] Engine registry\n[4] Generate private security statement\n[0] Back")
     choice=input("Select: ").strip()
     if choice=="0":return
     if choice=="3":show(registry.catalog());return
+    if choice=="4":
+        pid=input("Project ID: ").strip()
+        env=input("Environment: ").strip().upper()
+        mid=input("Completed or partial mission ID: ").strip()
+        print("Controls:",", ".join(statement.CONTROLS))
+        control=input("Control (general): ").strip() or "general"
+        affected=input("Affected commit (optional): ").strip() or None
+        baseline=input("Baseline commit (optional): ").strip() or None
+        prior=input("Baseline mission ID (optional): ").strip() or None
+        v=vault.Vault(storage.ROOT,pid,env,mid,resume=True)
+        path,text=statement.create(v,control,affected,baseline,prior)
+        print("Statement saved:",str(path).encode("unicode_escape").decode("ascii"))
+        if input("Display copy-ready text now? YES: ").strip()=="YES":print(text)
+        return
     if choice=="1":spec=build_interactive()
     elif choice=="2":spec=missions.load_plan(input("Local JSON plan: ").strip())
     else:raise ValueError("Invalid choice.")
