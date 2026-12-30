@@ -7,7 +7,7 @@ import os
 from . import __version__, terminal_ui, ui_text
 from .terminal_ui import choose, Cancelled
 from .mission_ui import BACK
-from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql, projects, missions, mission_ui, registry, vault, statement, php_audit
+from . import web, storage, supply, har, compare, tools, importers, research, dependency, projectsql, projects, missions, mission_ui, registry, vault, statement, php_audit, resilience
 
 TOOLS = ("java", "burpsuite", "zap.sh", "semgrep", "gitleaks", "trivy", "osv-scanner", "ssh")
 
@@ -217,6 +217,7 @@ def menu():
                 opt=choose("Pemeriksaan Laravel/PHP",(("1","Audit source PHP/Laravel","Baca konfigurasi, routing, middleware dan lockfile lokal; tanpa eksekusi PHP."),("2","Impor audit Composer","Ringkas JSON advisori offline yang sudah tersedia."),BACK))
                 if opt=="1":result(php_audit.audit(mission_ui._path("Folder proyek lokal",False)))
                 elif opt=="2":result(php_audit.composer_audit_report(mission_ui._path("File JSON Composer audit",False)))
+            elif choice=="19":result(resilience.import_summary(mission_ui._path("File JSON agregat health/traffic",False)))
         except Cancelled:
             print("Pilihan dibatalkan.")
         except (EOFError,KeyboardInterrupt):
@@ -267,6 +268,7 @@ def main(argv=None):
     t=sub.add_parser("vault-statement");t.add_argument("project");t.add_argument("environment",choices=projects.ENVIRONMENTS);t.add_argument("mission_id");t.add_argument("--control",choices=statement.CONTROLS,default="general");t.add_argument("--affected-commit");t.add_argument("--baseline-commit");t.add_argument("--baseline-mission");t.add_argument("--stdout",action="store_true")
     t=sub.add_parser("php-audit");t.add_argument("path");t.add_argument("--profile")
     t=sub.add_parser("composer-audit-import");t.add_argument("path");t.add_argument("--profile")
+    t=sub.add_parser("resilience-review",help="Analisis ringkasan health/traffic offline, tanpa network");t.add_argument("path")
     a=p.parse_args(argv)
     terminal_ui.NUMERIC_ONLY=a.numeric
     try:
@@ -293,6 +295,7 @@ def main(argv=None):
             name=profile_link(a.profile)
             if name:r["profile"]=name
             path=storage.save(r);print("Report saved:",str(path));print_json({"kind":r["kind"],"counts":r.get("counts",{}),"validation":r.get("validation","NOT_TESTED")})
+        elif a.command=="resilience-review":result(resilience.import_summary(a.path))
         elif a.command=="vault-statement":
             v=vault.Vault(storage.ROOT,a.project,a.environment,a.mission_id,resume=True)
             path,text=statement.create(v,a.control,a.affected_commit,a.baseline_commit,a.baseline_mission)

@@ -62,6 +62,8 @@ def _definitions():
         "session-checklist": _native("Manual session control checklist"),
         "source-review": _native("Local defensive configuration indicators",
                                  note="One bounded source/configuration file; review indicators, not confirmed findings."),
+        "resilience-review": _native("Offline service resilience observations",
+                                    note="Operator-supplied aggregate telemetry; no requests, stress tests or WAF changes. Stop signal is advisory."),
         "php-audit": _native("Laravel/PHP local source and Composer lock review",
                             note="Bounded local project fixtures; no .env, vendor execution, PHP runtime or network. Heuristic only."),
         "composer-audit": _native("Existing Composer audit JSON aggregate",

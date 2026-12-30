@@ -8,13 +8,13 @@ import json
 import pathlib
 import time
 
-from . import storage, projects, vault, registry, web, har, supply, dependency, projectsql, importers, research, php_audit
+from . import storage, projects, vault, registry, web, har, supply, dependency, projectsql, importers, research, php_audit, resilience
 
 MAX_STEPS = 16
 MAX_PLAN = 64 * 1024
 MAX_SECONDS = 300
 PATH_KINDS = {"har", "archive", "dependency", "import-report", "artifact",
-              "source-review", "session-review", "php-audit", "composer-audit"}
+              "source-review", "session-review", "php-audit", "composer-audit", "resilience-review"}
 KINDS = PATH_KINDS | {"head", "sql-check", "session-checklist"}
 PURPOSES = {
     "fullstack": KINDS,
@@ -23,7 +23,7 @@ PURPOSES = {
     "sql": {"sql-check", "source-review", "dependency"},
     "session": {"session-review", "session-checklist", "source-review", "har"},
     "source": {"archive", "dependency", "source-review", "sql-check", "php-audit", "composer-audit"},
-    "infrastructure": {"head", "import-report", "source-review"},
+    "infrastructure": {"head", "import-report", "source-review", "resilience-review"},
     "artifact": {"archive", "artifact", "import-report"},
     "custom": KINDS,
     "retest": KINDS,
@@ -47,7 +47,7 @@ STEP_KEYS = {
     "dependency": {"kind", "path", "format"},
     "import-report": {"kind", "path", "format"}, "artifact": {"kind", "path"},
     "source-review": {"kind", "path"}, "session-review": {"kind", "path"},
-    "php-audit": {"kind","path"}, "composer-audit": {"kind","path"},
+    "php-audit": {"kind","path"}, "composer-audit": {"kind","path"}, "resilience-review":{"kind","path"},
 }
 
 def _canonical(value):
@@ -112,6 +112,8 @@ def prepare(spec, root=None):
         fingerprint = _canonical(step)
         if fingerprint in seen: continue
         seen.add(fingerprint); steps.append(step)
+    # Always evaluate passive health evidence before any optional network action.
+    steps.sort(key=lambda step: 0 if step["kind"]=="resilience-review" else 1)
     if any(s["kind"] == "head" for s in steps):
         if not policy.network_allowed or not policy.target or policy.request_budget != 1:
             raise ValueError("Network check requires an explicitly configured permitted environment.")
@@ -153,6 +155,7 @@ def _run_step(step, target):
                 raise ValueError("Select a real local project directory.")
         return projectsql.check(step["suite"],source if step["suite"]=="clubsnight" else None,source if step["suite"]=="swink" else None)
     if k=="artifact": return research.artifact(p)
+    if k=="resilience-review":return resilience.import_summary(p)
     if k=="php-audit":return php_audit.audit(p)
     if k=="composer-audit":return php_audit.composer_audit_report(p)
     if k=="source-review": return registry.source_review(p)
@@ -184,13 +187,15 @@ def run(spec, plan_id, authorized=False, confirmed_target=None, root=None,
             raise ValueError("Checkpoint does not match the authorized plan.")
         if state.get("status")=="complete": raise ValueError("Mission already complete; create a new retest plan.")
         completed=list(state.get("completed_steps",[]))
+        if any(r["report"].get("kind")=="resilience-review" and r["report"].get("status")=="STOP_RECOMMENDED" for r in v._records()):
+            raise ValueError("Health stop recorded. Review fresh telemetry and a new mission.")
         recorded=list(v.recorded_steps())
         expected=[x["id"] for x in public["steps"]]
         if expected[:len(completed)]!=completed or expected[:len(recorded)]!=recorded or recorded[:len(completed)]!=completed:
             raise ValueError("Checkpoint or evidence is inconsistent.")
         completed=recorded
     v.checkpoint("running",completed,total,plan_id=plan_id)
-    status="complete"
+    status="complete";reason=None
     start=time.monotonic()
     try:
         for i, step in enumerate(normalized["steps"]):
@@ -199,28 +204,30 @@ def run(spec, plan_id, authorized=False, confirmed_target=None, root=None,
                 progress(i+1,total,step["kind"],"RESUMED")
                 continue
             if time.monotonic()-start >= normalized["max_seconds"]:
-                status="partial";break
+                status="partial";reason="time-budget";break
             # Detect configuration drift before taking any further action.
             if prepare(spec,root)[1]["plan_id"] != plan_id:
-                status="partial";break
+                status="partial";reason="scope-changed";break
             progress(i+1,total,step["kind"],"RUNNING")
             report=_run_step(step,target)
             v.record(sid,report)
             completed.append(sid)
             v.checkpoint("running",completed,total,plan_id=plan_id)
             progress(i+1,total,step["kind"],"SAVED")
+            if (step["kind"]=="resilience-review" and report.get("status")=="STOP_RECOMMENDED"):
+                status="partial";reason="resilience-stop";break
             if (step["kind"]=="head" and (report.get("status",500)>=500 or report.get("status")==429)) or (step["kind"]=="sql-check" and report.get("failed",0)):
-                status="partial";break
+                status="partial";reason="health-limit" if step["kind"]=="head" else "sql-failed";break
     except KeyboardInterrupt:
-        status="stopped"
+        status="stopped";reason="cancelled"
     except Exception:
         # Never print or persist an exception containing an input path or raw content.
-        status="failed"
+        status="failed";reason="task-failed"
         progress(len(completed)+1,total,"task","FAILED")
     v.checkpoint(status,completed,total,plan_id=plan_id)
     summary=v.summary(status)
     return {"mission_id":v.mission_id,"vault":str(v.path),
-            "status":status,"completed":len(completed),"total":total,
+            "status":status,"reason":reason,"completed":len(completed),"total":total,
             "severity":summary.get("severity",{})}
 
 def compare_missions(project, environment, baseline, current, root=None):
