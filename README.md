@@ -1,4 +1,4 @@
-# NIGHTSHIELD CLI v0.9.0rc1 — Defensive Security Toolkit (release candidate)
+# NIGHTSHIELD CLI v0.9.0rc2 — Defensive Security Toolkit (release candidate)
 
 A standalone successor to v0.6 for authorized, non-destructive audit work.
 Python 3.9+ standard library only; no root, Docker, pip, external tools or user-data credentials required.
@@ -270,7 +270,7 @@ No automated exploitation, account takeover, injection, credential collection, s
 
 ## v0.9 core preview — Mission Control
 
-The v0.9.0rc1 foundation is available for defensive QA while the complete release
+The v0.9.0rc2 foundation is available for defensive QA while the complete release
 gate is still open. This is a release candidate, not final v0.9.0. Existing v0.8 commands and the Modern Cyber opening remain.
 No production keys, customer data, or external tools are needed by mission mode.
 
@@ -377,3 +377,7 @@ After a mission, use `python3 nightshield.py vault-statement clubsnight OFF MISS
 ### Laravel/PHP defensive source audit
 
 Use `python3 nightshield.py php-audit /path/to/authorized/local/project` or select the Laravel/PHP task in a source/fullstack mission. This inspects bounded local PHP/Blade/config/routing files and Composer lock metadata without evaluating PHP, running Artisan, installing dependencies, or reading .env/vendor/credential files. Debug/session/CSRF/raw-query/upload/output patterns are review indicators, not proven vulnerabilities. Existing owner-generated Composer audit JSON may be imported with `composer-audit-import report.json` or a `composer-audit` mission step. It never queries advisory servers or reports package/credential values. Official context: https://laravel.com/docs/deployment ; https://laravel.com/docs/csrf ; https://laravel.com/docs/authorization ; https://www.php.net/manual/en/pdo.prepared-statements.php ; https://getcomposer.org/doc/03-cli.md.
+
+### Terminal Bahasa Indonesia (RC2)
+
+On a compatible TTY, move with ↑/↓, press Enter to select, Esc to return, and Home/End to jump. Each highlighted option has a purpose/behavior description, including the nested mission, project, environment, tool and report choices. Numeric IDs remain valid; use `python3 nightshield.py --numeric` (or `NIGHTSHIELD_NUMERIC=1`) for basic terminals/pipes. Help and glossary: menu 17 or `python3 nightshield.py help`. Laravel/PHP direct menu 18. Interactive mission plans and progress are in Indonesian; JSON report keys and CLI subcommand names remain stable. File paths, project names where new, final typed YES and exact target confirmation still require explicit input. The arrow picker does not delegate or change safety guards.
